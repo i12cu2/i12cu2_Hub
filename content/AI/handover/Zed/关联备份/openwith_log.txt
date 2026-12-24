@@ -1,0 +1,8 @@
+﻿ZED_CMD="C:\Users\Admin\AppData\Local\Programs\Zed\Zed.exe"
+ZED_ICON=C:\WINDOWS\system32\imageres.dll,-102
+TARGET_EXT_FROM_MANIFEST=121
+PERKEY2_FILES=119 FAIL=0
+APPS_REGISTERED supported=121
+OPENWITH_TOUCHED=121 ALREADY_HAD_ZED=0
+WROTE C:\Users\Admin\AppData\Local\Temp\zed_assoc_backup_20261224\undo_openwith_add.reg
+NOTIFY_SENT_IDLIST_0

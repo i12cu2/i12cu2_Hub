@@ -1,0 +1,171 @@
+﻿=== STEP 1 full snapshots (disaster recovery) ===
+export HKCU\Software\Classes exit=0
+export HKCU FileExts exit=0
+BACKUP_FILE HKCU_FileExts.reg bytes=395464
+BACKUP_FILE HKCU_Software_Classes.reg bytes=34297962
+=== STEP 2 build target list ===
+TEMPLATE_CMD="C:\Users\Admin\AppData\Local\Programs\Zed\Zed.exe" "%1"
+CREATED_PROGID Zed.conf
+CREATED_PROGID Zed.gitmodules
+CREATED_PROGID Zed.dic
+CREATED_PROGID Zed.exc
+TARGET_COUNT=121
+SKIPPED_COUNT=26
+SKIPPED .asp REASON=hklm-owned-by(aspfile)
+SKIPPED .code REASON=progid-has-no-open-command
+SKIPPED .csproj REASON=hklm-owned-by(VisualStudio.Launcher.csproj.15.0)
+SKIPPED .css REASON=hklm-owned-by(CSSfile)
+SKIPPED .csv REASON=userchoice-exists(GridCraft.TextData)
+SKIPPED .diff REASON=hklm-owned-by(unified_diff_file)
+SKIPPED .dot REASON=hklm-owned-by(Word.Template.8)
+SKIPPED .htm REASON=userchoice-exists(MSEdgeHTM)
+SKIPPED .html REASON=userchoice-exists(AppXkv2jqn1pq8ajm0p5dhgqde7aafykkrrn)
+SKIPPED .ini REASON=userchoice-exists(AppXhk4des8gf2xat3wtyzc5q06ny78jhkqx)
+SKIPPED .js REASON=hklm-owned-by(JSFile)
+SKIPPED .json REASON=userchoice-exists(AppXkv2jqn1pq8ajm0p5dhgqde7aafykkrrn)
+SKIPPED .log REASON=userchoice-exists(AppX4ztfk9wxr86nxmzzq47px0nh0e58b8fw)
+SKIPPED .md REASON=userchoice-exists(VSCodium.md)
+SKIPPED .ps1 REASON=userchoice-exists(AppXxf01pj590w7z9mxmyv3nx0a9ewj3e51g)
+SKIPPED .psd1 REASON=userchoice-exists(AppXc9vj55m1n3559gcjff0scsqeket80zp7)
+SKIPPED .psm1 REASON=userchoice-exists(AppX1b0e9ytcwx0wcmvkdey0h6af04t1ta3z)
+SKIPPED .py REASON=userchoice-exists(Python.File)
+SKIPPED .rt REASON=hkcu-classes-occupied-by(PotPlayerMini64.rt)
+SKIPPED .sh REASON=hklm-owned-by(sh_auto_file)
+SKIPPED .svg REASON=userchoice-exists(MSEdgeHTM)
+SKIPPED .ts REASON=userchoice-exists(AppXqj98qxeaynz6dv4459ayz6bnqxbyaqcs)
+SKIPPED .txt REASON=userchoice-exists(Zed.txt)
+SKIPPED .xaml REASON=hklm-owned-by(Windows.XamlDocument)
+SKIPPED .xhtml REASON=userchoice-exists(MSEdgeHTM)
+SKIPPED .xml REASON=userchoice-exists(MSEdgeHTM)
+=== STEP 3 surgical undo file ===
+WROTE_UNDO C:\Users\Admin\AppData\Local\Temp\zed_assoc_backup_20261224\undo_groupA.reg
+=== STEP 4 apply ===
+MKKEY .conf
+MKKEY .gitmodules
+MKKEY .dic
+MKKEY .exc
+APPLIED_OK=121 / 121
+=== STEP 5 refresh shell ===
+ie4uinit exit=0
+=== STEP 6 final map of touched exts ===
+NOW .ascx -> Zed.ascx
+NOW .aspx -> Zed.aspx
+NOW .bash -> Zed.bash
+NOW .bashrc -> Zed.bashrc
+NOW .bash_login -> Zed.bash_login
+NOW .bash_logout -> Zed.bash_logout
+NOW .bash_profile -> Zed.bash_profile
+NOW .bib -> Zed.bib
+NOW .bowerrc -> Zed.bowerrc
+NOW .c -> Zed.c
+NOW .c++ -> Zed.c++
+NOW .cc -> Zed.cc
+NOW .cfg -> Zed.cfg
+NOW .cjs -> Zed.cjs
+NOW .clj -> Zed.clj
+NOW .cljs -> Zed.cljs
+NOW .cljx -> Zed.cljx
+NOW .clojure -> Zed.clojure
+NOW .cls -> Zed.cls
+NOW .cmake -> Zed.cmake
+NOW .code-workspace -> Zed.code-workspace
+NOW .coffee -> Zed.coffee
+NOW .config -> Zed.config
+NOW .containerfile -> Zed.containerfile
+NOW .cpp -> Zed.cpp
+NOW .cs -> Zed.cs
+NOW .cshtml -> Zed.cshtml
+NOW .csx -> Zed.csx
+NOW .ctp -> Zed.ctp
+NOW .cxx -> Zed.cxx
+NOW .dart -> Zed.dart
+NOW .dockerfile -> Zed.dockerfile
+NOW .dtd -> Zed.dtd
+NOW .editorconfig -> Zed.editorconfig
+NOW .edn -> Zed.edn
+NOW .erb -> Zed.erb
+NOW .eyaml -> Zed.eyaml
+NOW .eyml -> Zed.eyml
+NOW .fs -> Zed.fs
+NOW .fsi -> Zed.fsi
+NOW .fsscript -> Zed.fsscript
+NOW .fsx -> Zed.fsx
+NOW .gemspec -> Zed.gemspec
+NOW .gitattributes -> Zed.gitattributes
+NOW .gitconfig -> Zed.gitconfig
+NOW .gitignore -> Zed.gitignore
+NOW .go -> Zed.go
+NOW .gradle -> Zed.gradle
+NOW .groovy -> Zed.groovy
+NOW .h -> Zed.h
+NOW .h++ -> Zed.h++
+NOW .handlebars -> Zed.handlebars
+NOW .hbs -> Zed.hbs
+NOW .hh -> Zed.hh
+NOW .hpp -> Zed.hpp
+NOW .hxx -> Zed.hxx
+NOW .ipynb -> Zed.ipynb
+NOW .jade -> Zed.jade
+NOW .jav -> Zed.jav
+NOW .java -> Zed.java
+NOW .jscsrc -> Zed.jscsrc
+NOW .jshintrc -> Zed.jshintrc
+NOW .jshtm -> Zed.jshtm
+NOW .jsp -> Zed.jsp
+NOW .jsx -> Zed.jsx
+NOW .less -> Zed.less
+NOW .lua -> Zed.lua
+NOW .m -> Zed.m
+NOW .makefile -> Zed.makefile
+NOW .markdown -> Zed.markdown
+NOW .mdoc -> Zed.mdoc
+NOW .mdown -> Zed.mdown
+NOW .mdtext -> Zed.mdtext
+NOW .mdtxt -> Zed.mdtxt
+NOW .mdwn -> Zed.mdwn
+NOW .mjs -> Zed.mjs
+NOW .mk -> Zed.mk
+NOW .mkd -> Zed.mkd
+NOW .mkdn -> Zed.mkdn
+NOW .ml -> Zed.ml
+NOW .mli -> Zed.mli
+NOW .npmignore -> Zed.npmignore
+NOW .php -> Zed.php
+NOW .phtml -> Zed.phtml
+NOW .pl -> Zed.pl
+NOW .pl6 -> Zed.pl6
+NOW .plist -> Zed.plist
+NOW .pm -> Zed.pm
+NOW .pm6 -> Zed.pm6
+NOW .pod -> Zed.pod
+NOW .pp -> Zed.pp
+NOW .profile -> Zed.profile
+NOW .properties -> Zed.properties
+NOW .psgi -> Zed.psgi
+NOW .pyi -> Zed.pyi
+NOW .r -> Zed.r
+NOW .rb -> Zed.rb
+NOW .rhistory -> Zed.rhistory
+NOW .rprofile -> Zed.rprofile
+NOW .rs -> Zed.rs
+NOW .rst -> Zed.rst
+NOW .sass -> Zed.sass
+NOW .scss -> Zed.scss
+NOW .shtml -> Zed.shtml
+NOW .sql -> Zed.sql
+NOW .t -> Zed.t
+NOW .tex -> Zed.tex
+NOW .toml -> Zed.toml
+NOW .tsx -> Zed.tsx
+NOW .vb -> Zed.vb
+NOW .vue -> Zed.vue
+NOW .wxi -> Zed.wxi
+NOW .wxl -> Zed.wxl
+NOW .wxs -> Zed.wxs
+NOW .yaml -> Zed.yaml
+NOW .yml -> Zed.yml
+NOW .zsh -> Zed.zsh
+NOW .conf -> Zed.conf
+NOW .gitmodules -> Zed.gitmodules
+NOW .dic -> Zed.dic
+NOW .exc -> Zed.exc

@@ -19,6 +19,12 @@
 │   │   ├── astrbot Agent聊天机器人(相关开发日志) https://github.com/AstrBotDevs/AstrBot
 │   │   │   └── astrbot_plugin_HonorOfKings 温雅的农药查询工具 https://github.com/i12cu2/astrbot_plugin_HonorOfKings
 │   │   ├── handover 交接文档
+│   │   │   ├── DSH - deepseek harness
+│   │   │   ├── GTA
+│   │   │   ├── VoiceClone - 声音克隆相关(Voicebox/CosyVoice/GPT-SoVITS)
+│   │   │   ├── WezTerm
+│   │   │   ├── Zed
+│   │   │   └── 雷电模拟器
 │   │   ├── output 使用AI导出的部分有用有趣话题
 │   │   ├── plugins 开发插件
 │   │   │   ├── repo-dsh-read-aloud - 自动朗读插件 https://github.com/i12cu2/repo-dsh-read-aloud

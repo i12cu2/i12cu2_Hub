@@ -1,0 +1,14 @@
+Windows Registry Editor Version 5.00
+
+[-HKEY_CURRENT_USER\Software\Classes\Zed.conf]
+
+[-HKEY_CURRENT_USER\Software\Classes\Zed.gitmodules]
+
+[-HKEY_CURRENT_USER\Software\Classes\Zed.dic]
+
+[-HKEY_CURRENT_USER\Software\Classes\Zed.exc]
+
+[-HKEY_CURRENT_USER\Software\Classes\.cnf]
+
+[-HKEY_CURRENT_USER\Software\Classes\.newext]
+

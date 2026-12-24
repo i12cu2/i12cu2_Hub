@@ -1,0 +1,17 @@
+﻿=== build list: exts where I set HKCU classes AND FileExts key exists AND no UserChoice ===
+BLOCKED_BY_FILEEXTS_COUNT=118
+=== per-key export (surgical restore units) ===
+EXPORT_FAIL_COUNT=0
+PERKEY_FILES=118
+=== pilot: 3 extensions ===
+PILOT_REMOVED .cfg fileexts_key_gone=True backup=C:\Users\Admin\AppData\Local\Temp\zed_assoc_backup_20261224\HKCU_FileExts_perkey\_cfg.reg
+PILOT_REMOVED .toml fileexts_key_gone=True backup=C:\Users\Admin\AppData\Local\Temp\zed_assoc_backup_20261224\HKCU_FileExts_perkey\_toml.reg
+PILOT_REMOVED .go fileexts_key_gone=True backup=C:\Users\Admin\AppData\Local\Temp\zed_assoc_backup_20261224\HKCU_FileExts_perkey\_go.reg
+=== launch test after pilot removal ===
+PILOT_RESULT .cfg newprocs=[conhost,conhost,git,git,reg]
+PILOT_RESULT .toml newprocs=[dllhost,dllhost,dllhost,OpenWith,smartscreen,斗战神启动器-原生GM版]
+PILOT_RESULT .go newprocs=[conhost,conhost,OpenWith,python,tasklist]
+=== pilot test files left on disk; no FileExts key recreated unless OpenWith ran ===
+AFTER_.cfg fileexts_exists=True
+AFTER_.toml fileexts_exists=True
+AFTER_.go fileexts_exists=True
