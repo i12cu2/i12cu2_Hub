@@ -20,6 +20,9 @@
 │   │   │   └── <a href="https://github.com/i12cu2/astrbot_plugin_HonorOfKings">astrbot_plugin_HonorOfKings 温雅的农药查询工具</a>
 │   │   ├── handover 交接文档
 │   │   ├── output 使用AI导出的部分有用有趣话题
+│   │   ├── plugins 开发插件
+│   │   │   ├── <a href="https://github.com/i12cu2/repo-dsh-read-aloud">repo-dsh-read-aloud - 自动朗读插件</a>
+│   │   │   └── <a href="https://github.com/i12cu2/repo-dsh-voice-dictation">repo-dsh-voice-dictation - 语音听写插件</a>
 │   │   ├── reverse 逆向
 │   │   └── test AI功能测试以及破限
 │   ├── Android - 安卓相关调试文档
@@ -208,6 +211,7 @@
 │   │   │       └── <a href="https://github.com/i12cu2/Mipmap-Algorithm-Python">图片压缩Mipmap - Mipmap 代码</a>
 │   │   ├── 0environment - python相关配置 &amp; 编译器资料汇总 &amp; UE_python开发日志
 │   │   ├── 0module note - python 特定模块开发日志
+│   │   ├── 书 - python相关书籍
 │   │   ├── Change - python的文件修改脚本(格式转换/规范/增删改查等)
 │   │   │   ├── audio - 音频
 │   │   │   │   ├── mov - mov格式文件相关python脚本
@@ -326,7 +330,7 @@
 │   │   │       ├── ZIP 检损 - 检查损坏
 │   │   │       ├── ZIP 解密
 │   │   │       └── ZIP 转RAR
-│   │   ├── DouyinDownloader - 抖音作品下载器(终端交互/单文件，移植自TikTokDownloader)
+│   │   ├── <a href="https://github.com/i12cu2/DouyinDownloader">DouyinDownloader - 抖音作品下载器</a>
 │   │   ├── <a href="https://github.com/i12cu2/FileBrowserAndEditorByPython">FileBrowserAndEditor - Python可视化开发界面</a>
 │   │   ├── FileePy - Filee格式转换引擎源码包(pyproject/README/LICENSE)
 │   │   │   ├── fileepy - 核心包(__init__.py/cli.py/core/engines)
@@ -863,7 +867,7 @@
 │   │   │   ├── GitHubRepoBatchZIPDownloader&amp;Checker - GitHub 仓库批量 ZIP 下载与完整性检查工具
 │   │   │   └── GitHubStarsCrawler&amp;URLDiffTool - GitHub Stars 爬虫 &amp; URL 差异比较工具
 │   │   ├── <a href="https://github.com/i12cu2/HotkeyAutoClickerByPython">HotkeyAutoClicker - 一个简洁的全局热键连点器，通过热键控制鼠标自动点击</a>
-│   │   ├── KuaishouDownloader - 快手下载器
+│   │   ├── <a href="https://github.com/i12cu2/KuaishouDownloader">KuaishouDownloader - 快手下载器</a>
 │   │   ├── page_spider - 学习的爬虫项目
 │   │   ├── PdfCraftPy - pdfcraft(PDF工具目录150+项)的Python重写(59个脚本，派生自pdfcraft)
 │   │   │   ├── OCR - OCR识别(3个)
@@ -1058,44 +1062,44 @@
 │   │   │       ├── 音频剪辑
 │   │   │       └── 音频格式转换
 │   │   ├── Tools3000Py - Tools3000功能Python重写(31个脚本，6领域+增强版)
-│   │       ├── 增强版(3个)
-│   │       │   ├── 演示缩放_增强版
-│   │       │   ├── 窗口分屏_增强版
-│   │       │   └── 窗口切换_增强版
-│   │       ├── 录屏与演示(4个)
-│   │       │   ├── 屏幕录制
-│   │       │   ├── 按键显示
-│   │       │   ├── 演示缩放
-│   │       │   └── 自动缩放录屏
-│   │       ├── 截图与OCR(7个)
-│   │       │   ├── OCR识别
-│   │       │   ├── 图片标注
-│   │       │   ├── 桌面钉图
-│   │       │   ├── 滚动长截图
-│   │       │   ├── 精确截图
-│   │       │   ├── 翻译
-│   │       │   └── 钉图分组
-│   │       ├── 手势与输入(5个)
-│   │       │   ├── 剪贴板历史
-│   │       │   ├── 手势脚本
-│   │       │   ├── 文本扩展宏
-│   │       │   ├── 键盘重映射
-│   │       │   └── 鼠标手势
-│   │       ├── 搜索与预览(6个)
-│   │       │   ├── MCP服务器
-│   │       │   ├── 全盘文件搜索
-│   │       │   ├── 启动器
-│   │       │   ├── 快速预览
-│   │       │   ├── 文件对话框跳转
-│   │       │   └── 文档全文搜索
-│   │       ├── 查看与系统(3个)
-│   │       │   ├── 图片查看器
-│   │       │   ├── 备份打包
-│   │       │   └── 文件占用检测
-│   │       └── 窗口管理(3个)
-│   │           ├── 工作区快照
-│   │           ├── 窗口分屏
-│   │           └── 窗口切换
+│   │   │   ├── 增强版(3个)
+│   │   │   │   ├── 演示缩放_增强版
+│   │   │   │   ├── 窗口分屏_增强版
+│   │   │   │   └── 窗口切换_增强版
+│   │   │   ├── 录屏与演示(4个)
+│   │   │   │   ├── 屏幕录制
+│   │   │   │   ├── 按键显示
+│   │   │   │   ├── 演示缩放
+│   │   │   │   └── 自动缩放录屏
+│   │   │   ├── 截图与OCR(7个)
+│   │   │   │   ├── OCR识别
+│   │   │   │   ├── 图片标注
+│   │   │   │   ├── 桌面钉图
+│   │   │   │   ├── 滚动长截图
+│   │   │   │   ├── 精确截图
+│   │   │   │   ├── 翻译
+│   │   │   │   └── 钉图分组
+│   │   │   ├── 手势与输入(5个)
+│   │   │   │   ├── 剪贴板历史
+│   │   │   │   ├── 手势脚本
+│   │   │   │   ├── 文本扩展宏
+│   │   │   │   ├── 键盘重映射
+│   │   │   │   └── 鼠标手势
+│   │   │   ├── 搜索与预览(6个)
+│   │   │   │   ├── MCP服务器
+│   │   │   │   ├── 全盘文件搜索
+│   │   │   │   ├── 启动器
+│   │   │   │   ├── 快速预览
+│   │   │   │   ├── 文件对话框跳转
+│   │   │   │   └── 文档全文搜索
+│   │   │   ├── 查看与系统(3个)
+│   │   │   │   ├── 图片查看器
+│   │   │   │   ├── 备份打包
+│   │   │   │   └── 文件占用检测
+│   │   │   └── 窗口管理(3个)
+│   │   │       ├── 工作区快照
+│   │   │       ├── 窗口分屏
+│   │   │       └── 窗口切换
 │   │   ├── <a href="https://github.com/i12cu2/UEAssetsToolkit">UEAssetsToolkit - 用于对资源包及项目文件进行分类、提取、清理和筛选的Python脚本</a>
 │   │   │   ├── UEAssetsAnimationFilter - 深度查找单位内是否存在 `Animation` / `Animations` 文件夹，命中则移动整个单位到目标目录
 │   │   │   ├── UEAssetsClassify - 按 `.uproject` / `.uplugin` 将单位分类为项目工程、插件、素材，并移动到对应目录
@@ -1111,8 +1115,86 @@
 │   │   │   ├── UEAssetsProjectRename - 就地重命名项目单位：以 `.uproject` 前缀为名，冲突时追加 `_1`、`_2`
 │   │   │   ├── UEAssetsProjectScanner - 只读扫描，列出所有含 `.uproject` 的单位及具体文件路径，不做任何修改
 │   │   │   └── UEAssetsUnityFilter - 深度查找 `.unitypackage`，命中则移动整个单位到 Unity 目录
-│   │   ├── zhihu - 知乎杂谈回答整理
-│   │   │   ├── 整理 - 下方temp经过py脚本处理后的文件示例
-│   │   │   └── 整理temp到整理文件夹 - 将回答以分类形式保存特定目录
-│   │   └── 书 - python相关书籍
+│   │   └── zhihu - 知乎杂谈回答整理
+│   │       ├── 整理 - 下方temp经过py脚本处理后的文件示例
+│   │       └── 整理temp到整理文件夹 - 将回答以分类形式保存特定目录
+│   ├── Qt - Qt开发相关笔记
+│   ├── Shader - Shader开发相关笔记
+│   ├── Software - 软件以及协议等分析总结归档
+│   │   ├── Adobe - Adobe相关介绍总结
+│   │   ├── AutoDesk - AutoDesk相关介绍总结
+│   │   ├── JetBrains - JetBrains相关介绍总结
+│   │   └── vs code - vs code相关配置和插件
+│   ├── sql - sql数据库相关笔记
+│   ├── Tattle 杂谈
+│   │   ├── 凡人修仙传
+│   │   ├── <a href="https://github.com/i12cu2/Jie_Talking_About_World">杰哥观察者模式启动中</a>
+│   │   ├── <a href="https://github.com/i12cu2/SinyaLee">李新野</a>
+│   │   ├── <a href="https://github.com/i12cu2/LinLin_Heart_Doctor">林霖心医</a>
+│   │   ├── 马督工
+│   │   ├── <a href="https://github.com/i12cu2/Sere_for_three_minutes">赛雷三分钟</a>
+│   │   ├── <a href="https://github.com/i12cu2/King_Squitch">斯奎奇大王</a>
+│   │   ├── 孙宇晨
+│   │   ├── <a href="https://github.com/i12cu2/Crown_of_Tokamak">托卡马克之冠</a>
+│   │   ├── <a href="https://github.com/i12cu2/Little_John_Khan">小约翰可汗</a>
+│   │   ├── 永恒的胖猫
+│   │   └── Script - 相关处理的脚本(不赘述)
+│   ├── UE - 虚幻引擎相关文档(以UE5.2/5.4/5.8为例)
+│   │   ├── 书 - UE相关书籍笔记
+│   │   ├── Application - 开发应用
+│   │   │   ├── Plugins - 开发的插件
+│   │   │   │   ├── Debug_Log - 插件跨版本日志 - [插件]+引擎初始版本+引擎目标版本
+│   │   │   │   ├── <a href="https://github.com/i12cu2/Blueprint-Function-Libraries-from-mine">FileOperations - 蓝图库节点插件</a>
+│   │   │   │   └── <a href="https://github.com/i12cu2/Add-Tag-plugins-for-Unreal-Engine-Cpp">TP - 为UE修改Tag插件</a>
+│   │   │   └── Project - 开发的项目
+│   │   │       ├── <a href="https://github.com/i12cu2/UCharts">UCharts - 图表蓝图</a>
+│   │   │       ├── <a href="https://github.com/i12cu2/UPlayer">Uplayer - Android 音乐播放器(极简版)</a>
+│   │   │       └── <a href="https://github.com/i12cu2/UWebCompiler">UWebCompiler - 图表实时编译器</a>
+│   │   ├── Doc - 部分开发零散文档
+│   │   ├── Editor - UE相关编辑器笔记
+│   │   ├── Font - UE项目中 TextRenderActor可测试的中文字体
+│   │   ├── Notes - 关开发实现的视频教学中笔者记下的笔记
+│   │   │   ├── bili - b站
+│   │   │   ├── url - 个人网站
+│   │   │   └── zhihu - 知乎
+│   │   ├── OpenSourceProject - UE开源项目研究日志(项目过多不在此赘述)
+│   │   ├── Package - UE打包相关日志
+│   │   ├── Plugins - UE相关插件笔记
+│   │   │   ├── Debug_Log - 插件跨版本日志 - [插件]+引擎初始版本+引擎目标版本
+│   │   │   └── <a href="https://github.com/i12cu2/MagicNodeTask">MagicNode - cpp魔术节点</a>
+│   │   ├── Source - UE相关代码笔记
+│   │   │   └── ... - 以UE-cpp版本解决方案为分类的代码解析
+│   │   ├── SourceAvailableProject - UE网络来源项目研究日志(项目过多不在此赘述)
+│   │   └── Tools - UE相关工具介绍总结
+│   ├── unity - unity(c#)相关代码 (历史代码存在部分遗失,不在该库中,已停更)
+│   │   └── Application
+│   │       ├── <a href="https://github.com/i12cu2/Battle-City-Unity-Game">Battle-City 打砖块 3d</a>
+│   │       ├── <a href="https://github.com/i12cu2/Tank">Tank 坦克大战</a>
+│   │       ├── <a href="https://github.com/i12cu2/Hit-the-bricks-Unity-Game">Hit-the-bricks</a>
+│   │       ├── <a href="https://github.com/i12cu2/Pacman-Unity-Game">Pacman 吃豆人 2d (已完成)</a>
+│   │       ├── <a href="https://github.com/i12cu2/Tower-Defense-Unity-Game">Tower-Defense 塔防小游戏 3d (已完成)</a>
+│   │       ├── <a href="https://github.com/i12cu2/Flash-Master-Unity-Game">Flash-Master 捕鱼达人 2d (已完成)</a>
+│   │       ├── <a href="https://github.com/i12cu2/Chru-Unity-Game">Chru 自制游戏 3d探索类 (半成品)</a>
+│   │       ├── <a href="https://github.com/i12cu2/Moba-Unity-Game">Moba 自制游戏 2.5d竞技类 (半成品)</a>
+│   │       └── <a href="https://github.com/i12cu2/Baba-is-you-Unity-Game">Baba is you 同名重置版解谜游戏</a>
+│   ├── Web - UE相关的web开发笔记(图表/web实时编译器工程等)
+│   │   └── TampermonkeyScripts - 油猴插件脚本
+│   │       ├── B站回复消息批量删除工具
+│   │       └── <a href="https://github.com/i12cu2/ZhihuBlocking">ZhihuBlocking - 知乎内容自定义屏蔽词过滤器</a>
+│   └── Windows - Windows相关工具和文档
+│       ├── 工具 - windows相关工具文档
+│       ├── 环境配置 - windows相关配置汇总
+│       ├── 浏览器 - 浏览器相关文档
+│       └── BatchScript - 批处理脚本执行文件
+│           ├── 安卓安卓脚本Install_[Android_Project_Name]-arm64
+│           ├── 同步下载我的抖音作品(byDouK-Downloader_V5.7_Windows_X64)
+│           ├── 卸载安卓脚本Uninstall_[Android_Project_Name]-arm64
+│           ├── 一键启动AstrBot-v4.20.0+NapCat
+│           ├── 一键启动WorldMonitor
+│           ├── 一键GitPull
+│           ├── Win菜单转换CastToWin10Menu
+│           ├── Win移动到路径脚本WindowsFileMoveTo
+│           └── <a href="https://github.com/i12cu2/Windows-File-Move-To-Android_Batch_Script">Win移动到Android脚本(WindowsFileMoveToAndroid) - 将windows指定文件夹根目录下所有文件迁移到Android指定文件夹根目录</a>
+└── 更多待研究...
 </pre>
+

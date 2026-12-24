@@ -21,8 +21,8 @@
 │   │   ├── handover 交接文档
 │   │   ├── output 使用AI导出的部分有用有趣话题
 │   │   ├── plugins 开发插件
-│   │   │   ├── repo-dsh-read-aloud - 自动朗读插件
-│   │   │   └── repo-dsh-voice-dictation - 语音听写插件
+│   │   │   ├── repo-dsh-read-aloud - 自动朗读插件 https://github.com/i12cu2/repo-dsh-read-aloud
+│   │   │   └── repo-dsh-voice-dictation - 语音听写插件 https://github.com/i12cu2/repo-dsh-voice-dictation
 │   │   ├── reverse 逆向
 │   │   └── test AI功能测试以及破限
 │   ├── Android - 安卓相关调试文档
@@ -330,7 +330,7 @@
 │   │   │       ├── ZIP 检损 - 检查损坏
 │   │   │       ├── ZIP 解密
 │   │   │       └── ZIP 转RAR
-│   │   ├── DouyinDownloader - 抖音作品下载器(终端交互/单文件，移植自TikTokDownloader)
+│   │   ├── DouyinDownloader - 抖音作品下载器 https://github.com/i12cu2/DouyinDownloader
 │   │   ├── FileBrowserAndEditor - Python可视化开发界面 https://github.com/i12cu2/FileBrowserAndEditorByPython
 │   │   ├── FileePy - Filee格式转换引擎源码包(pyproject/README/LICENSE)
 │   │   │   ├── fileepy - 核心包(__init__.py/cli.py/core/engines)
@@ -867,7 +867,7 @@
 │   │   │   ├── GitHubRepoBatchZIPDownloader&Checker - GitHub 仓库批量 ZIP 下载与完整性检查工具
 │   │   │   └── GitHubStarsCrawler&URLDiffTool - GitHub Stars 爬虫 & URL 差异比较工具
 │   │   ├── HotkeyAutoClicker - 一个简洁的全局热键连点器，通过热键控制鼠标自动点击 https://github.com/i12cu2/HotkeyAutoClickerByPython
-│   │   ├── KuaishouDownloader - 快手下载器
+│   │   ├── KuaishouDownloader - 快手下载器 https://github.com/i12cu2/KuaishouDownloader
 │   │   ├── page_spider - 学习的爬虫项目
 │   │   ├── PdfCraftPy - pdfcraft(PDF工具目录150+项)的Python重写(59个脚本，派生自pdfcraft)
 │   │   │   ├── OCR - OCR识别(3个)
