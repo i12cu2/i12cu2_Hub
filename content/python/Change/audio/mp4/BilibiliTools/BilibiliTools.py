@@ -22,6 +22,12 @@ COOKIES_FILE = ""
 # 建议留空走 cookies.txt；如果要用浏览器直读，填 'firefox' 最稳
 COOKIES_FROM_BROWSER = "firefox"
 
+# ★ 默认下载范围：
+#   'single' = 只处理当前视频（多P默认第1P，带 ?p=N 则第N P；合集只处理当前BV）
+#   'full'   = 处理整个合集 / 全部多P
+# 用户也可以随时在指令后加 "full" 临时覆盖。
+DEFAULT_SCOPE = 'single'
+
 
 # ==================== 程序目录 ====================
 def get_program_dir():
@@ -124,6 +130,8 @@ class WbiSigner:
 # ==================== 主类 ====================
 class BilibiliTool:
     MODES = {'mp3', 'cover', 'intro', 'all'}
+    # ★ 范围修饰符（和 MODES 正交，可以一起用）
+    SCOPES = {'full'}
     MAX_WORKERS = 3
 
     def __init__(self, save_path=SAVE_PATH):
@@ -173,6 +181,16 @@ class BilibiliTool:
             return s
         m = re.search(r'BV[0-9A-Za-z]{10}', s)
         return m.group() if m else None
+
+    def _extract_page_index(self, s):
+        """从 URL 里提取 ?p=N / &p=N，返回 int，找不到返回 None"""
+        m = re.search(r'[?&]p=(\d+)', s)
+        if m:
+            try:
+                return int(m.group(1))
+            except ValueError:
+                return None
+        return None
 
     def _safe_print(self, msg):
         with self._print_lock:
@@ -237,7 +255,6 @@ class BilibiliTool:
             return None
 
         url = f"https://space.bilibili.com/{mid}/video"
-        # 让 yt-dlp 每行输出 id<TAB>title，简单又稳定
         cmd = [
             self.ytdlp_path,
             '--flat-playlist',
@@ -245,7 +262,6 @@ class BilibiliTool:
             '--ignore-config',
             '--print', '%(id)s\t%(title)s',
         ]
-        # cookie 参数
         if COOKIES_FILE and os.path.isfile(COOKIES_FILE):
             cmd.extend(['--cookies', COOKIES_FILE])
         elif COOKIES_FROM_BROWSER:
@@ -262,7 +278,6 @@ class BilibiliTool:
                 errors='ignore',
                 timeout=300
             )
-            # 把 stderr 的前几行打出来，方便看到 yt-dlp 的实际输出
             if result.stderr:
                 err_lines = result.stderr.strip().splitlines()
                 if err_lines:
@@ -612,8 +627,104 @@ class BilibiliTool:
         print()
         return results
 
+    # ==================== 视频合集（ugc_season）处理 ====================
+    def _handle_season(self, season, mode):
+        """处理视频合集（ugc_season），下载/提取全部剧集"""
+        season_title = self._sanitize(season.get('title', '视频合集'), 60)
+
+        episodes = []
+        seen = set()
+        for sec in season.get('sections', []):
+            for ep in sec.get('episodes', []):
+                ep_bvid = ep.get('bvid')
+                if ep_bvid and ep_bvid not in seen:
+                    seen.add(ep_bvid)
+                    episodes.append({
+                        'bvid': ep_bvid,
+                        'title': ep.get('title', ''),
+                    })
+
+        if not episodes:
+            print("合集里没有找到视频。")
+            return
+
+        print(f"这是一个视频合集: {season_title}")
+        print(f"合集里共有 {len(episodes)} 个视频。")
+
+        # mp3 模式不建文件夹，直接落在 SAVE_PATH
+        if mode == 'mp3':
+            save_dir = self.save_path
+            print(f"保存到: {save_dir}")
+        else:
+            save_dir = os.path.join(self.save_path, season_title)
+            os.makedirs(save_dir, exist_ok=True)
+            print(f"保存到: {save_dir}")
+
+        # intro 模式：一次性拿到全部简介，写到一个 txt
+        if mode == 'intro':
+            print(f"\n正在逐个获取 {len(episodes)} 个视频的简介...")
+            desc_list = []
+            for i, ep in enumerate(episodes, 1):
+                print(f"  [{i}/{len(episodes)}] {ep['title']}")
+                try:
+                    ep_info = self._get_video_info(ep['bvid'])
+                    desc_list.append({
+                        'title': ep_info['raw_title'],
+                        'bvid': ep['bvid'],
+                        'pubdate': ep_info['pubdate'],
+                        'desc': ep_info['desc'],
+                    })
+                except Exception as e:
+                    print(f"    失败: {e}")
+                time.sleep(random.uniform(0.4, 1.0))
+            filepath = os.path.join(save_dir, f"{season_title}_简介.txt")
+            self._write_multi_desc(
+                filepath, f"合集标题: {season_title}", desc_list)
+            print(f"\n简介已保存到: {filepath}")
+            return filepath
+
+        # 其它模式：构建下载任务
+        tasks = []
+        for i, ep in enumerate(episodes, 1):
+            print(f"  [{i}/{len(episodes)}] 获取信息: {ep['title']}")
+            try:
+                ep_info = self._get_video_info(ep['bvid'])
+                multi = len(ep_info['pages']) > 1
+                for page in ep_info['pages']:
+                    page_num = page.get('page', 1)
+                    part_title = page.get('part') or ep_info['title']
+                    if multi:
+                        base = self._sanitize(
+                            f"{ep_info['title']}_P{page_num}_{part_title}", 80)
+                    else:
+                        base = self._sanitize(ep_info['title'], 80)
+                    tasks.append({
+                        'bvid': ep['bvid'],
+                        'cid': page['cid'],
+                        'base_name': base,
+                        'save_dir': save_dir,
+                        'mode': mode,
+                        'pic_url': ep_info['pic'],
+                        'desc_info': {
+                            'title': ep_info['raw_title'],
+                            'bvid': ep['bvid'],
+                            'pubdate': ep_info['pubdate'],
+                            'desc': ep_info['desc'],
+                        },
+                    })
+            except Exception as e:
+                print(f"    失败: {e}")
+            time.sleep(random.uniform(0.3, 0.8))
+
+        if not tasks:
+            print("没有可下载的视频。")
+            return
+
+        print(f"\n共 {len(tasks)} 个下载任务，开始下载...")
+        return self._async_run(tasks, len(tasks))
+
     # ==================== 视频 URL 处理 ====================
-    def _handle_video_url(self, input_str, mode):
+    def _handle_video_url(self, input_str, mode, scope='single'):
         bvid = self._extract_bvid(input_str)
         if not bvid:
             raise ValueError("没有找到视频编号（BV号）")
@@ -621,24 +732,56 @@ class BilibiliTool:
         print(f"找到视频编号: {bvid}")
         print("正在获取视频信息...")
         info = self._get_video_info(bvid)
+
+        season = info.get('ugc_season')
+
+        # ★ scope=full 且有合集 → 展开整合集
+        #   scope=single（默认）→ 忽略 ugc_season，只处理当前 BV
+        if scope == 'full' and season:
+            return self._handle_season(season, mode)
+
         title = info['title']
         pages = info['pages']
         total_pages = len(pages)
 
         print(f"视频标题: {info['raw_title']}")
 
-        if total_pages == 1 and mode == 'cover':
+        # 决定要处理哪些 P
+        page_index = self._extract_page_index(input_str)
+
+        if total_pages == 1:
+            pages_to_process = pages
+        elif scope == 'full':
+            pages_to_process = pages
+            print(f"多P视频，共 {total_pages} 个，全部处理。")
+        else:
+            # scope == 'single' 且多P：只处理指定的那一 P
+            if page_index is None:
+                page_index = 1
+            target = None
+            for p in pages:
+                if p.get('page') == page_index:
+                    target = p
+                    break
+            if target is None:
+                print(f"  未找到第 {page_index} P，默认处理第 1 P")
+                target = pages[0]
+            pages_to_process = [target]
+            print(f"多P视频（共 {total_pages} 个），仅处理第 {target.get('page')} P: {target.get('part', '')}")
+
+        # 保存目录
+        if mode == 'mp3' or (total_pages == 1 and mode == 'cover'):
             save_dir = self.save_path
+            print(f"保存到: {save_dir}")
         else:
             folder_name = self._sanitize(title, 60)
             save_dir = os.path.join(self.save_path, folder_name)
             os.makedirs(save_dir, exist_ok=True)
-            if total_pages > 1:
-                print(f"这是一个合集，共 {total_pages} 个视频。")
             print(f"保存到: {save_dir}")
 
+        # 单任务：单P视频，直接下
         if total_pages == 1:
-            page = pages[0]
+            page = pages_to_process[0]
             task = {
                 'bvid': bvid, 'cid': page['cid'],
                 'base_name': title, 'save_dir': save_dir,
@@ -654,11 +797,16 @@ class BilibiliTool:
             print(self._result_summary(mode, result))
             return [result]
 
+        # 多P任务
         tasks = []
-        for idx, page in enumerate(pages, 1):
-            page_num = page.get('page', idx)
+        for page in pages_to_process:
+            page_num = page.get('page', 1)
             part_title = page.get('part') or f"P{page_num}"
-            base = f"P{page_num}_" + self._sanitize(part_title, 80)
+            if mode == 'mp3':
+                # mp3 扁平化，文件名带视频标题前缀，避免不同视频的 P1 冲突
+                base = self._sanitize(f"{title}_P{page_num}_{part_title}", 80)
+            else:
+                base = f"P{page_num}_" + self._sanitize(part_title, 80)
             tasks.append({
                 'bvid': bvid, 'cid': page['cid'],
                 'base_name': base, 'save_dir': save_dir,
@@ -671,11 +819,21 @@ class BilibiliTool:
                 },
             })
 
+        # 多P里只选了 1 个 P 的情况（scope=single），直接走单任务通道
+        if len(tasks) == 1:
+            result = self._process_one(tasks[0])
+            print(self._result_summary(mode, result))
+            return [result]
+
         print()
-        return self._async_run(tasks, total_pages)
+        return self._async_run(tasks, len(tasks))
 
     # ==================== UP主处理 ====================
-    def _handle_uploader(self, input_str, mode):
+    def _handle_uploader(self, input_str, mode, scope='full'):
+        # ★ UP主没有"单个"语义，single 时提示并按 full 处理
+        if scope == 'single':
+            print("提示: UP主链接不支持只处理单个视频，已按 full 处理。")
+
         mid = self._extract_mid(input_str)
         if not mid:
             raise ValueError("无法从链接中提取 UP 主 ID")
@@ -702,8 +860,12 @@ class BilibiliTool:
         if total > 10:
             print(f"  ... 还有 {total - 10} 个")
 
-        up_dir = os.path.join(self.save_path, up_name)
-        os.makedirs(up_dir, exist_ok=True)
+        # mp3 模式不建 UP 主子文件夹，直接落在 SAVE_PATH
+        if mode == 'mp3':
+            up_dir = self.save_path
+        else:
+            up_dir = os.path.join(self.save_path, up_name)
+            os.makedirs(up_dir, exist_ok=True)
         print(f"\n保存到: {up_dir}")
 
         if mode == 'intro':
@@ -782,9 +944,9 @@ class BilibiliTool:
         return self._async_run(tasks, len(tasks))
 
     # ==================== 简介模式 ====================
-    def _handle_intro(self, input_str):
+    def _handle_intro(self, input_str, scope='single'):
         if self._is_uploader_url(input_str):
-            return self._handle_uploader(input_str, 'intro')
+            return self._handle_uploader(input_str, 'intro', scope)
 
         bvid = self._extract_bvid(input_str)
         if not bvid:
@@ -795,41 +957,9 @@ class BilibiliTool:
         info = self._get_video_info(bvid)
 
         season = info.get('ugc_season')
-        if season:
-            season_title = self._sanitize(season.get('title', '视频合集'), 60)
-            episodes = []
-            seen = set()
-            for sec in season.get('sections', []):
-                for ep in sec.get('episodes', []):
-                    ep_bvid = ep.get('bvid')
-                    if ep_bvid and ep_bvid not in seen:
-                        seen.add(ep_bvid)
-                        episodes.append({'bvid': ep_bvid, 'title': ep.get('title', '')})
-
-            print(f"这是一个视频合集: {season_title}")
-            print(f"共 {len(episodes)} 个视频，正在获取简介...")
-
-            desc_list = []
-            for i, ep in enumerate(episodes, 1):
-                print(f"  [{i}/{len(episodes)}] {ep['title']}")
-                try:
-                    ep_info = self._get_video_info(ep['bvid'])
-                    desc_list.append({
-                        'title': ep_info['raw_title'],
-                        'bvid': ep['bvid'],
-                        'pubdate': ep_info['pubdate'],
-                        'desc': ep_info['desc'],
-                    })
-                except Exception as e:
-                    print(f"    失败: {e}")
-                time.sleep(random.uniform(0.4, 1.0))
-
-            folder = os.path.join(self.save_path, season_title)
-            os.makedirs(folder, exist_ok=True)
-            filepath = os.path.join(folder, f"{season_title}_简介.txt")
-            self._write_multi_desc(filepath, f"合集标题: {season_title}", desc_list)
-            print(f"\n简介已保存到: {filepath}")
-            return filepath
+        # ★ scope=full 且属于合集 → 展开
+        if scope == 'full' and season:
+            return self._handle_season(season, 'intro')
 
         filepath = os.path.join(self.save_path, f"{info['title']}_简介.txt")
         self._write_single_desc(filepath, {
@@ -854,12 +984,12 @@ class BilibiliTool:
             return "视频已下载。" if v else "视频下载失败。"
 
     # ==================== 统一入口 ====================
-    def run(self, input_str, mode='video'):
+    def run(self, input_str, mode='video', scope='single'):
         if mode == 'intro':
-            return self._handle_intro(input_str)
+            return self._handle_intro(input_str, scope)
         if self._is_uploader_url(input_str):
-            return self._handle_uploader(input_str, mode)
-        return self._handle_video_url(input_str, mode)
+            return self._handle_uploader(input_str, mode, scope)
+        return self._handle_video_url(input_str, mode, scope)
 
 
 # ==================== 拖拽模式 ====================
@@ -911,19 +1041,29 @@ def drag_drop_mode(args):
 
 # ==================== 交互模式 ====================
 def interactive_mode():
-    print("=" * 55)
+    print("=" * 60)
     print("BiliTools")
-    print("=" * 55)
-    print("链接 → 下载视频（合集会自动全部下载，UP主主页会下载全部作品）")
-    print("链接 mp3 → 下载视频，自动转成 MP3，然后删掉视频")
-    print("链接 cover → 只下载这张视频的封面图片")
-    print("链接 intro → 提取视频简介，保存成 txt 文件")
-    print("链接 all → 下载视频 + 封面 + 简介（不转 MP3）")
-    print("       （合集或UP主会把对应全部都提取出来）")
+    print("=" * 60)
+    print("【默认只下当前视频】")
+    print("  链接                 → 只下载当前视频（多P默认第1P；带 ?p=N 则第 N P）")
+    print("  链接 mp3             → 当前视频转 MP3")
+    print("  链接 cover           → 只下载当前视频封面")
+    print("  链接 intro           → 提取当前视频简介")
+    print("  链接 all             → 下载 视频 + 封面 + 简介（当前单个）")
+    print()
+    print("【加 full 扩展范围：整合集 / 全部P】")
+    print("  链接 full            → 处理整个合集 / 全部多P")
+    print("  链接 mp3 full        → 整个合集 / 全部P 转 MP3")
+    print("  链接 all full        → 整个合集 / 全部P：视频+封面+简介")
+    print("  链接 intro full      → 提取整个合集简介")
+    print()
+    print("【UP主主页链接】")
+    print("  UP主链接             → 下载全部作品（加 mp3 / all 改内容）")
+    print()
+    print("（mp3 / cover / intro / all 和 full 可同时使用，顺序无关）")
+    print(f"当前默认范围：{DEFAULT_SCOPE}   （修改文件顶部 DEFAULT_SCOPE 可改）")
     print(f"保存路径：  {SAVE_PATH}")
-    print("（合集会单独建一个以合集名字命名的子文件夹）")
-    print("（UP 主会单独建一个以 UP 主名字命名的子文件夹）")
-    print("=" * 55)
+    print("=" * 60)
     if not FFMPEG_PATH:
         print("提示：没有找到 ffmpeg，MP3 功能暂时不能用。")
     if not YTDLP_PATH:
@@ -941,27 +1081,43 @@ def interactive_mode():
                 print("你什么都没输入，再试一次吧。")
                 continue
 
-            mode = 'video'
-            input_str = raw
-            parts = raw.rsplit(None, 1)
+            # ★ 按空格拆 tokens：识别 mode token 和 scope token，其余是 URL
+            tokens = raw.split()
+            mode_found = None
+            scope_found = None
+            url_parts = []
+            err = None
 
-            if len(parts) == 2:
-                last = parts[1].lower()
-                if last in BilibiliTool.MODES:
-                    before = parts[0].rsplit(None, 1)
-                    if len(before) == 2 and before[1].lower() in BilibiliTool.MODES:
-                        print("错误：一次只能用一种模式。")
-                        continue
-                    mode = last
-                    input_str = parts[0].strip()
+            for tok in tokens:
+                tl = tok.lower()
+                if tl in BilibiliTool.MODES:
+                    if mode_found:
+                        err = f"一次只能用一种内容模式（已识别 {mode_found}，又出现 {tl}）"
+                        break
+                    mode_found = tl
+                elif tl in BilibiliTool.SCOPES:
+                    if scope_found:
+                        err = f"一次只能指定一种范围（已识别 {scope_found}，又出现 {tl}）"
+                        break
+                    scope_found = tl
+                else:
+                    url_parts.append(tok)
 
-            if not input_str:
+            if err:
+                print(f"错误：{err}")
+                continue
+
+            if not url_parts:
                 print("好像只输入了模式，没看到链接。")
                 continue
 
-            print("-" * 55)
-            tool.run(input_str, mode=mode)
-            print("-" * 55)
+            input_str = ' '.join(url_parts)
+            mode = mode_found or 'video'
+            scope = scope_found or DEFAULT_SCOPE
+
+            print("-" * 60)
+            tool.run(input_str, mode=mode, scope=scope)
+            print("-" * 60)
 
         except KeyboardInterrupt:
             print("\n\n好的，程序退出。")

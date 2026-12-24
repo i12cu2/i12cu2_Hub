@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fileepy"
+version = "0.1.0"
+description = "A Python re-implementation of Filee's format-conversion architecture and converter set."
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+  { name = "i12cu2" }
+]
+dependencies = []
+
+[project.optional-dependencies]
+images = ["Pillow>=10,<13", "pyvips>=2.2", "Wand>=0.6"]
+pdf = ["pypdf>=4", "PyMuPDF>=1.24", "reportlab>=4,<5", "pdfplumber>=0.11"]
+office = ["python-docx>=1.1", "openpyxl>=3.1", "python-pptx>=0.6", "XlsxWriter>=3.2"]
+data = ["PyYAML>=6", "tomli>=2; python_version<'3.11'", "pandas>=2"]
+subtitles = ["pysrt>=1.1", "pysubs2>=1.7"]
+ebooks = ["ebooklib>=0.18"]
+media = []
+archives = ["py7zr>=0.20", "rarfile>=4"]
+ocr = ["pytesseract>=0.3", "easyocr>=1.7"]
+fonts = ["fonttools>=4"]
+full = [
+  "Pillow>=10,<13", "pyvips>=2.2", "Wand>=0.6",
+  "pypdf>=4", "PyMuPDF>=1.24", "reportlab>=4,<5", "pdfplumber>=0.11",
+  "python-docx>=1.1", "openpyxl>=3.1", "python-pptx>=0.6", "XlsxWriter>=3.2",
+  "PyYAML>=6", "pandas>=2",
+  "pysrt>=1.1", "pysubs2>=1.7",
+  "ebooklib>=0.18",
+  "py7zr>=0.20", "rarfile>=4",
+  "pytesseract>=0.3", "easyocr>=1.7",
+  "fonttools>=4",
+]
+
+[project.scripts]
+fileepy = "fileepy.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["fileepy*"]

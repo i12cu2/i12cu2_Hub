@@ -1,0 +1,49 @@
+{
+  "name": "@local/dsh-read-aloud",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Auto read-aloud for DeepSeek Harness: reads each finalized reply without clicking, with a hover voice picker and a self-driven PCM player.",
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "text-to-speech",
+    "tts",
+    "read-aloud"
+  ],
+  "license": "MIT",
+  "engines": {
+    "dsh": "^0.3.0-rc.1"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "scripts": {
+    "check": "node --check index.js && node --check client.js"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "gpt-sovits-provider.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-chat"
+      ]
+    }
+  }
+}

@@ -1,0 +1,25 @@
+# Profile patch for the voice dictation plugin.
+#
+# Merge these entries into <DSH_HOME>/profiles/<profile>/cordis.patch.yml.
+# Do not replace that file: it may already hold your other settings.
+
+# The recognizer. SenseVoice runs fully offline and ships with DSH.
+- id: speech-to-text
+  name: "@deepseek-ai/dsh-experimental-speech-to-text"
+  config:
+    autoOrder:
+      - deepseek-asr
+      - sensevoice-local
+    defaultProvider: sensevoice-local
+
+- id: local-voice-dictation
+  name: "@local/dsh-voice-dictation"
+  config:
+    # right-ctrl | right-alt | f9 | f10 | shift+space
+    # The value is only the *initial* binding: whatever the user picks in the
+    # UI is persisted to .hotkey-overlay/hotkey.json and wins on the next start.
+    hotkey: right-ctrl
+    # bottom-right | bottom-left | top-right | top-left
+    overlayPosition: bottom-right
+    overlayMargin: 24
+  disabled: false

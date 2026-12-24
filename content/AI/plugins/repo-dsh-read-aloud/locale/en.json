@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Auto read-aloud",
+    "description": "Reads each finalized assistant reply automatically, with a hover voice picker. Works with the built-in MeloTTS (no extra service) or an external GPT-SoVITS / Qwen3-TTS HTTP service.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,37 @@
+# Profile patch for the read-aloud plugin.
+#
+# Merge these entries into <DSH_HOME>/profiles/<profile>/cordis.patch.yml.
+# Do not replace that file: it may already hold your other settings.
+
+- id: text-to-speech
+  name: "@deepseek-ai/dsh-text-to-speech"
+  config:
+    # The provider this bundle registers (see gpt-sovits-provider.js).
+    defaultProvider: gpt-sovits-local
+    # One of the voices listed in gptSovitsVoices below.
+    voice: zh-female
+
+- id: read-aloud
+  name: "@deepseek-ai/dsh-read-aloud"
+  config:
+    # Both plan() and every synthesize() call re-segment the same text, so the
+    # rule must stay stable for a whole reading. Too small and the same range
+    # can be requested again after a re-plan, which sounds like a repeat.
+    segmentSeconds: 20
+    dispatchBelowSeconds: 10
+
+- id: local-read-aloud
+  name: "@local/dsh-read-aloud"
+  config:
+    # Off by default: the built-in MeloTTS voice works with no extra service.
+    # Turn on to use an external GPT-SoVITS / Qwen3-TTS HTTP service instead.
+    gptSovits: false
+    gptSovitsUrl: http://127.0.0.1:9880
+    # Optional auto-start: give the Python executable and the server script,
+    # and the plugin launches the service itself when DSH starts.
+    gptSovitsPython: ""
+    gptSovitsServerScript: ""
+    gptSovitsVoice: zh-female
+    gptSovitsVoices:
+      - zh-female
+  disabled: false

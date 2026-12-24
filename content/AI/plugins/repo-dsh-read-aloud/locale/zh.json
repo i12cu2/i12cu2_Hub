@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "自动朗读",
+    "description": "助手回复完成后自动朗读，支持悬停切换音色。可接本地 MeloTTS（零依赖）或外部 GPT-SoVITS / Qwen3-TTS 服务。",
+    "detail": "docs/DETAIL.md"
+  }
+}

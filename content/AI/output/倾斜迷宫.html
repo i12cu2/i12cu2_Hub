@@ -1,0 +1,2975 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>倾斜迷宫 · TILT</title>
+<meta name="theme-color" content="#0b0d0f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* ===========================================================================
+   倾斜迷宫 — UI 样式
+   深色木工台 / 信号橙 / 等宽数字。所有 HUD 都是 DOM，不占 WebGL 开销。
+   =========================================================================== */
+:root {
+  color-scheme: dark;
+  --ink: #0b0d0f;
+  --ink-2: #14181b;
+  --bone: #e8e4da;
+  --bone-dim: rgba(232, 228, 218, .62);
+  --bone-faint: rgba(232, 228, 218, .22);
+  --signal: #ffb347;
+  --signal-hot: #ffc977;
+  --rust: #d2622a;
+  --steel: #8d9aa3;
+  --alarm: #ff5a40;
+  --line: rgba(232, 228, 218, .18);
+  --plate: rgba(11, 13, 15, .62);
+  --plate-solid: rgba(11, 13, 15, .94);
+  --f-display: 'Big Shoulders Display', 'Impact', 'Arial Narrow', sans-serif;
+  --f-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --f-cn: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --gl: max(16px, env(safe-area-inset-left, 0px));
+  --gr: max(16px, env(safe-area-inset-right, 0px));
+  --shadow: 0 0 2px rgba(0, 0, 0, .8), 0 1px 6px rgba(0, 0, 0, .6);
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--ink);
+  color: var(--bone);
+  overflow: hidden;
+  font-family: var(--f-cn);
+  -webkit-text-size-adjust: 100%;
+}
+
+#app {
+  position: fixed; inset: 0; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 42%, #171c20 0%, #0b0d0f 62%, #060809 100%);
+  -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#app * { box-sizing: border-box; }
+
+#view {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  display: block; outline: none; touch-action: none;
+}
+
+/* 暗角 —— 纯 CSS，比后处理便宜得多 */
+#vignette {
+  position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 42%, rgba(0,0,0,.42) 88%, rgba(0,0,0,.66) 100%);
+}
+
+#ui { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
+
+/* =====================================================================  启动  */
+#boot {
+  position: absolute; inset: 0; z-index: 60;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: var(--ink);
+  transition: opacity .55s ease;
+  padding-left: var(--gl); padding-right: var(--gr);
+}
+#boot.done { opacity: 0; pointer-events: none; }
+.boot-mark {
+  font-family: var(--f-cn); font-weight: 800;
+  font-size: clamp(34px, 8vw, 74px);
+  letter-spacing: .22em; margin-right: -.22em;
+  line-height: 1; color: var(--bone);
+}
+.boot-sub {
+  font-family: var(--f-mono); font-size: 11px;
+  letter-spacing: .22em; text-transform: uppercase;
+  color: var(--steel); text-align: center;
+}
+.boot-bar { width: min(300px, 68vw); height: 2px; background: #23282c; }
+.boot-bar i { display: block; height: 100%; width: 0%; background: var(--signal); transition: width .22s ease; }
+
+/* =====================================================================  HUD  */
+.hud {
+  position: absolute; inset: 0; opacity: 0;
+  transition: opacity .35s ease;
+  pointer-events: none; text-shadow: var(--shadow);
+}
+.hud.on { opacity: 1; }
+
+.h-top {
+  position: absolute;
+  top: calc(14px + var(--sat)); left: var(--gl); right: var(--gr);
+  display: flex; align-items: flex-start; gap: 16px;
+}
+
+.h-k {
+  display: block;
+  font-family: var(--f-mono); font-size: 9.5px;
+  letter-spacing: .28em; text-transform: uppercase;
+  color: rgba(232, 228, 218, .5);
+  margin-bottom: 5px;
+}
+
+.h-stage { min-width: 0; }
+.h-stage b {
+  display: inline-block;
+  font-family: var(--f-display); font-weight: 900;
+  font-size: 30px; line-height: .9;
+  letter-spacing: .04em; color: var(--signal);
+}
+.h-name {
+  display: inline-block; margin-left: 10px;
+  font-family: var(--f-cn); font-weight: 600;
+  font-size: 15px; letter-spacing: .12em;
+  color: var(--bone); vertical-align: 3px;
+}
+
+.h-time { margin-left: auto; text-align: right; }
+.h-time b {
+  font-family: var(--f-mono); font-weight: 500;
+  font-size: 24px; line-height: 1;
+  letter-spacing: .02em; color: var(--bone);
+  font-variant-numeric: tabular-nums;
+}
+.h-best {
+  display: block; margin-top: 5px;
+  font-family: var(--f-mono); font-size: 10px;
+  letter-spacing: .12em; color: var(--steel);
+}
+
+.h-pause {
+  pointer-events: auto;
+  flex: none;
+  width: 40px; height: 40px; margin-left: 14px;
+  display: grid; place-items: center;
+  background: var(--plate);
+  border: 1px solid var(--line);
+  border-radius: 0; color: var(--bone);
+  font-family: var(--f-display); font-weight: 700; font-size: 14px;
+  letter-spacing: .1em;
+  cursor: pointer;
+  -webkit-appearance: none; appearance: none;
+  transition: background .12s, border-color .12s, color .12s;
+}
+.h-pause:hover { border-color: var(--bone); background: rgba(232, 228, 218, .12); }
+.h-pause:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
+
+/* 倾斜指示器 */
+.h-tilt {
+  position: absolute;
+  right: var(--gr); bottom: calc(22px + var(--sab));
+  width: 62px; height: 62px;
+  opacity: .85;
+}
+.h-tilt-box {
+  position: absolute; inset: 0;
+  border: 1px solid var(--bone-faint);
+  background: rgba(11, 13, 15, .3);
+}
+.h-tilt-box::before, .h-tilt-box::after {
+  content: ''; position: absolute; background: var(--bone-faint);
+}
+.h-tilt-box::before { left: 50%; top: 0; bottom: 0; width: 1px; margin-left: -.5px; }
+.h-tilt-box::after { top: 50%; left: 0; right: 0; height: 1px; margin-top: -.5px; }
+.h-tilt-dot {
+  position: absolute; left: 50%; top: 50%;
+  width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: var(--signal);
+  box-shadow: 0 0 8px rgba(255, 179, 71, .8);
+  will-change: transform;
+}
+
+/* 底部提示 */
+.h-tip {
+  position: absolute;
+  left: 50%; bottom: calc(22px + var(--sab));
+  transform: translateX(-50%);
+  padding: 7px 14px 6px;
+  background: var(--plate);
+  border-left: 2px solid var(--signal);
+  font-family: var(--f-mono); font-size: 10.5px;
+  letter-spacing: .1em; color: var(--bone-dim);
+  white-space: nowrap; text-transform: uppercase;
+  transition: opacity .4s;
+}
+.h-tip kbd {
+  display: inline-block;
+  font-family: var(--f-mono); font-size: 9.5px;
+  color: var(--bone);
+  border: 1px solid rgba(232, 228, 218, .4);
+  padding: 2px 4px 1px; margin: 0 2px;
+  min-width: 16px; text-align: center;
+}
+.h-tip.hide { opacity: 0; }
+
+/* 兜底提示条 */
+.h-msg {
+  position: absolute; left: 50%; top: 24%;
+  transform: translateX(-50%);
+  font-family: var(--f-cn); font-weight: 700;
+  font-size: clamp(18px, 3.2vw, 30px);
+  letter-spacing: .26em; margin-right: -.26em;
+  color: var(--signal); text-transform: uppercase;
+  white-space: nowrap; opacity: 0;
+  padding: 8px 0 7px;
+  border-top: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  pointer-events: none;
+}
+@keyframes msgIn {
+  0%   { opacity: 0; letter-spacing: .5em; }
+  12%  { opacity: 1; letter-spacing: .26em; }
+  76%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+.h-msg.on { animation: msgIn 2.2s ease-out both; }
+.h-msg.bad { color: var(--alarm); }
+
+/* =====================================================================  触控摇杆  */
+.touch { position: absolute; inset: 0; display: none; pointer-events: none; }
+.touch.on { display: block; }
+.t-stick {
+  position: absolute; left: 0; top: 0; width: 0; height: 0;
+  opacity: 0; transition: opacity .12s;
+}
+.t-stick.on { opacity: 1; }
+.t-ring {
+  position: absolute; left: -54px; top: -54px;
+  width: 108px; height: 108px; border-radius: 50%;
+  border: 1.5px solid rgba(232, 228, 218, .4);
+  background: rgba(11, 13, 15, .2);
+}
+.t-nub {
+  position: absolute; left: -22px; top: -22px;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: rgba(232, 228, 218, .26);
+  border: 1.5px solid rgba(232, 228, 218, .62);
+  will-change: transform;
+}
+
+/* =====================================================================  菜单  */
+.menu {
+  position: absolute; inset: 0;
+  pointer-events: none; color: var(--bone);
+}
+.menu.open { pointer-events: auto; }
+.menu h1, .menu h2, .menu p { margin: 0; }
+
+.m-veil {
+  position: absolute; inset: 0; opacity: 0;
+  transition: opacity .45s ease;
+  background: rgba(6, 8, 10, .66);
+}
+.menu.open .m-veil { opacity: 1; }
+.menu[data-screen="title"] .m-veil {
+  background:
+    linear-gradient(90deg, rgba(6,8,10,.9) 0%, rgba(6,8,10,.58) 40%, rgba(6,8,10,0) 76%),
+    linear-gradient(0deg,  rgba(6,8,10,.76) 0%, rgba(6,8,10,0) 46%);
+}
+
+.m-screen { position: absolute; display: none; }
+.menu[data-screen="title"]    .m-title  { display: flex; }
+.menu[data-screen="help"]     .m-help   { display: flex; }
+.menu[data-screen="paused"]   [data-s="paused"]   { display: block; }
+.menu[data-screen="complete"] [data-s="complete"] { display: block; }
+.menu[data-screen="fail"]     [data-s="fail"]     { display: block; }   /* ← 修复：原来漏了这条，失败卡片不显示 */
+
+/* ---- 标题 ---- */
+.m-title {
+  inset: 0;
+  align-items: flex-end; justify-content: space-between; gap: 32px;
+  padding: calc(30px + var(--sat)) max(var(--gr), 5vw) calc(34px + var(--sab)) max(var(--gl), 5vw);
+}
+.m-title-main { min-width: 0; flex: 1 1 auto; }
+.m-eyebrow {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
+  font-family: var(--f-mono); font-size: 10px;
+  letter-spacing: .24em; text-transform: uppercase;
+}
+.m-tag {
+  font-family: var(--f-mono); font-weight: 500; font-size: 10px;
+  letter-spacing: .16em;
+  color: var(--ink); background: var(--signal);
+  padding: 4px 7px 3px;
+}
+.m-dim { color: var(--bone-dim); }
+
+.m-word {
+  font-family: var(--f-cn); font-weight: 800;
+  font-size: clamp(48px, 12vw, 136px);
+  line-height: .92;
+  letter-spacing: .16em; margin-right: -.16em;
+  margin: clamp(10px, 2vh, 20px) 0 clamp(12px, 2vh, 20px) 0;
+  white-space: nowrap;
+  text-shadow: 0 2px 34px rgba(0, 0, 0, .55);
+}
+
+.m-premise {
+  position: relative;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+  font-family: var(--f-cn); font-size: clamp(14px, 1.5vw, 18px);
+  line-height: 1.55; letter-spacing: .04em;
+  color: rgba(232, 228, 218, .88);
+  max-width: 30em;
+}
+.m-premise::before {
+  content: ''; position: absolute; left: 0; top: -2px;
+  width: 68px; height: 3px; background: var(--signal);
+}
+
+.m-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: clamp(16px, 2.6vh, 24px); }
+.m-actions.col { flex-direction: column; align-items: stretch; margin-top: 20px; }
+
+/* ---- 选关网格 ---- */
+.m-levels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+  max-width: 486px;
+}
+.lv {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 9px 11px 8px;
+  background: rgba(11, 13, 15, .55);
+  border: 1px solid rgba(232, 228, 218, .22);
+  border-left: 2px solid rgba(232, 228, 218, .22);
+  border-radius: 0;
+  color: var(--bone);
+  text-align: left;
+  cursor: pointer;
+  -webkit-appearance: none; appearance: none;
+  transition: background .12s, border-color .12s;
+  font-family: inherit;
+}
+.lv:hover { background: rgba(232, 228, 218, .1); border-color: var(--bone); }
+.lv:active { background: rgba(232, 228, 218, .18); }
+.lv:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.lv b {
+  font-family: var(--f-display); font-weight: 900;
+  font-size: 20px; line-height: 1;
+  letter-spacing: .04em;
+  color: var(--bone-dim);
+}
+.lv span {
+  font-family: var(--f-cn); font-weight: 600;
+  font-size: 12px; letter-spacing: .1em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.lv em {
+  grid-column: 1 / -1;
+  font-style: normal;
+  font-family: var(--f-mono); font-size: 9.5px;
+  letter-spacing: .06em;
+  color: var(--steel);
+  font-variant-numeric: tabular-nums;
+}
+.lv.cleared { border-left-color: var(--signal); }
+.lv.cleared b { color: var(--signal); }
+.lv.cleared em { color: var(--bone-dim); }
+
+.m-note {
+  margin-top: clamp(12px, 2.2vh, 20px);
+  font-family: var(--f-mono); font-size: 10.5px;
+  line-height: 1.6; letter-spacing: .06em;
+  color: var(--steel); max-width: 46ch;
+}
+
+/* 标题页右侧键位速查（宽屏才出现） */
+.m-legend {
+  display: none; flex: none; text-align: right;
+  padding-bottom: 2px;
+}
+.m-legend > div {
+  display: flex; justify-content: flex-end; align-items: center; gap: 16px;
+  margin-top: 9px;
+  font-family: var(--f-mono); font-size: 10px;
+  letter-spacing: .16em; text-transform: uppercase;
+  color: rgba(232, 228, 218, .72);
+  white-space: nowrap;
+}
+.m-legend kbd { margin-right: 2px; background: rgba(11, 13, 15, .5); }
+@media (min-width: 1120px) and (min-height: 600px) { .m-legend { display: block; } }
+
+/* ---- 帮助 ---- */
+.m-help {
+  inset: 0; flex-direction: column;
+  align-items: flex-start; justify-content: center;
+  gap: 0;
+  padding: calc(30px + var(--sat)) max(var(--gr), 5vw) calc(34px + var(--sab)) max(var(--gl), 5vw);
+}
+.m-help h2 {
+  font-family: var(--f-cn); font-weight: 800;
+  font-size: clamp(28px, 5vw, 46px);
+  letter-spacing: .14em; margin-right: -.14em;
+  line-height: 1;
+  margin-bottom: 22px;
+}
+.m-help .keys { width: min(520px, 100%); margin: 0; }
+.m-help .keys > div {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 14px;
+  padding: 10px 0 9px;
+  border-top: 1px solid var(--line);
+}
+.m-help .keys > div:last-child { border-bottom: 1px solid var(--line); }
+.m-help dt {
+  font-family: var(--f-cn); font-size: 13px;
+  letter-spacing: .14em; color: var(--steel); white-space: nowrap;
+}
+.m-help dd {
+  margin: 0;
+  font-family: var(--f-mono); font-size: 12px;
+  letter-spacing: .06em; color: var(--bone); text-align: right;
+}
+.m-help .m-actions { margin-top: 22px; }
+
+/* ---- 卡片（暂停 / 结算 / 失败） ---- */
+.m-card {
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(420px, calc(100vw - var(--gl) - var(--gr)));
+  max-height: calc(100vh - 28px - var(--sat) - var(--sab));
+  overflow: auto;
+  padding: 26px 26px 24px;
+  background: var(--plate-solid);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--signal);
+}
+.m-card.m-fail { border-top-color: var(--alarm); }
+.m-k {
+  font-family: var(--f-mono); font-size: 10px;
+  letter-spacing: .3em; text-transform: uppercase;
+  color: var(--steel);
+}
+.m-h {
+  font-family: var(--f-cn); font-weight: 800;
+  font-size: clamp(34px, 10vw, 52px);
+  line-height: .94; letter-spacing: .12em; margin-right: -.12em;
+  margin: 10px 0 14px;
+}
+.m-fail .m-h { color: var(--alarm); }
+
+.m-stats { margin: 0; }
+.m-stats > div {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
+  padding: 9px 0 8px;
+  border-top: 1px solid var(--line);
+}
+.m-stats > div:last-child { border-bottom: 1px solid var(--line); }
+.m-stats dt {
+  font-family: var(--f-cn); font-size: 12px;
+  letter-spacing: .18em; color: var(--steel);
+}
+.m-stats dd {
+  margin: 0;
+  font-family: var(--f-mono); font-size: 15px;
+  color: var(--bone); font-variant-numeric: tabular-nums;
+}
+.m-stats dd.good { color: var(--signal); }
+
+.m-rating {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 14px;
+  margin: 6px 0 14px;
+}
+.m-rating span {
+  font-family: var(--f-cn); font-size: 12px;
+  letter-spacing: .18em; color: var(--steel);
+}
+.m-rating b {
+  font-family: var(--f-display); font-weight: 900;
+  font-size: 46px; line-height: .9;
+  letter-spacing: .08em; color: var(--signal);
+}
+
+/* ---- 按钮 ---- */
+.btn {
+  font-family: var(--f-cn); font-weight: 600;
+  font-size: 14px; letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--bone);
+  background: rgba(11, 13, 15, .55);
+  border: 1px solid rgba(232, 228, 218, .38);
+  border-radius: 0;
+  min-height: 46px;
+  padding: 2px 22px 0;
+  cursor: pointer;
+  text-align: center;
+  -webkit-appearance: none; appearance: none;
+  transition: background .12s, border-color .12s, color .12s;
+}
+.btn:hover { border-color: var(--bone); background: rgba(232, 228, 218, .12); }
+.btn:active { background: rgba(232, 228, 218, .2); }
+.btn.primary {
+  background: var(--signal);
+  border-color: var(--signal);
+  color: var(--ink);
+  font-size: 16px; font-weight: 700;
+  letter-spacing: .3em;
+  min-height: 52px;
+  padding: 2px 38px 0 42px;
+}
+.btn.primary:hover { background: var(--signal-hot); border-color: var(--signal-hot); }
+.btn:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
+.btn.primary:focus-visible { outline-color: var(--bone); }
+.m-actions.col .btn { text-align: left; padding-left: 18px; letter-spacing: .16em; }
+
+kbd {
+  display: inline-block;
+  font-family: var(--f-mono); font-size: 9.5px;
+  color: var(--bone);
+  border: 1px solid rgba(232, 228, 218, .42);
+  padding: 3px 4px 2px; margin: 0 1px;
+  min-width: 18px; text-align: center;
+  text-transform: uppercase;
+}
+
+/* =====================================================================  性能面板  */
+.perf {
+  position: absolute;
+  left: var(--gl); top: calc(84px + var(--sat));
+  padding: 9px 12px 8px;
+  background: var(--plate);
+  border-left: 2px solid var(--steel);
+  font-family: var(--f-mono); font-size: 10px;
+  line-height: 1.65; letter-spacing: .06em;
+  color: var(--bone-dim);
+  white-space: pre;
+  display: none;
+  z-index: 5;
+}
+.perf.on { display: block; }
+.perf b { color: var(--signal); font-weight: 500; }
+
+/* =====================================================================  窄屏 / 矮屏  */
+@media (max-width: 760px) {
+  .m-word { font-size: clamp(42px, 16vw, 92px); }
+  .m-actions .btn.primary { flex: 1 1 100%; }
+  .m-actions:not(.col) .btn:not(.primary) { flex: 1 1 0; padding-left: 8px; padding-right: 8px; }
+  .m-levels { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .lv { padding: 8px 9px 7px; }
+  .lv b { font-size: 17px; }
+  .lv span { font-size: 11px; }
+  .m-card { padding: 22px 20px 20px; }
+  .h-tip { display: none; }
+  .h-tilt { width: 54px; height: 54px; }
+  .h-stage b { font-size: 24px; }
+  .h-name { font-size: 13px; }
+  .h-time b { font-size: 19px; }
+  .h-pause { width: 36px; height: 36px; }
+}
+@media (max-height: 560px) {
+  .m-word { font-size: clamp(34px, 14vh, 84px); margin: 6px 0 8px; }
+  .m-premise { padding-top: 9px; font-size: 13px; }
+  .m-actions { margin-top: 10px; }
+  .m-levels { margin-top: 10px; gap: 6px; }
+  .lv { padding: 6px 9px 5px; }
+  .lv em { display: none; }
+  .m-note { margin-top: 8px; }
+  .btn { min-height: 38px; }
+  .btn.primary { min-height: 42px; }
+  .m-card { padding: 16px 20px; }
+  .m-h { font-size: clamp(26px, 10vh, 46px); margin: 6px 0 8px; }
+  .m-actions.col { margin-top: 12px; gap: 6px; }
+  .m-stats > div { padding: 6px 0 5px; }
+  .m-rating b { font-size: 34px; }
+}
+
+/* =====================================================================  动效偏好  */
+@media (prefers-reduced-motion: reduce) {
+  .menu *, .hud *, #boot, .t-stick, .t-nub { transition-duration: .01ms !important; }
+  .h-msg.on { animation: none; opacity: 1; }
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <canvas id="view" tabindex="0"></canvas>
+  <div id="vignette"></div>
+
+  <div id="ui">
+    <!-- ============================ HUD ============================ -->
+    <div class="hud" id="hud">
+      <div class="h-top">
+        <div class="h-stage">
+          <span class="h-k">STAGE</span>
+          <b id="h-stage">01</b><span class="h-name" id="h-name">初次倾斜</span>
+        </div>
+        <div class="h-time">
+          <span class="h-k">TIME</span>
+          <b id="h-time">00:00.0</b>
+          <span class="h-best" id="h-best">BEST --</span>
+        </div>
+        <button class="h-pause" id="h-pause" aria-label="暂停">❚❚</button>
+      </div>
+
+      <div class="h-tilt">
+        <div class="h-tilt-box"></div>
+        <i class="h-tilt-dot" id="tilt-dot"></i>
+      </div>
+
+      <div class="h-tip" id="h-tip">
+        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 倾斜 ·
+        <kbd>R</kbd> 重来 · <kbd>ESC</kbd> 暂停 · <kbd>M</kbd> 静音
+      </div>
+
+      <div class="h-msg" id="h-msg"></div>
+    </div>
+
+    <!-- ============================ 触控摇杆 ============================ -->
+    <div class="touch" id="touch">
+      <div class="t-stick" id="stick">
+        <div class="t-ring"></div>
+        <div class="t-nub" id="nub"></div>
+      </div>
+    </div>
+
+    <!-- ============================ 菜单 ============================ -->
+    <div class="menu open" id="menu" data-screen="title">
+      <div class="m-veil"></div>
+
+      <!-- 标题 -->
+      <div class="m-screen m-title">
+        <div class="m-title-main">
+          <div class="m-eyebrow">
+            <span class="m-tag">THREE.JS</span>
+            <span class="m-dim">滚珠木迷宫 · 60 FPS</span>
+          </div>
+          <h1 class="m-word">倾斜迷宫</h1>
+          <p class="m-premise">
+            倾斜木板，让钢珠滚过木迷宫。<br>
+            别掉进洞里。
+          </p>
+          <div class="m-actions">
+            <button class="btn primary" data-act="start">开始</button>
+            <button class="btn" data-act="help">玩法</button>
+          </div>
+
+          <!-- 选关 -->
+          <div class="m-levels" id="m-levels" role="group" aria-label="选择关卡"></div>
+
+          <p class="m-note" id="m-note">
+            点击任意关卡直接开始 · 键盘 / 鼠标拖拽 / 触屏摇杆
+          </p>
+        </div>
+        <div class="m-legend">
+          <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>倾斜木板</span></div>
+          <div><kbd>R</kbd><span>重来本关</span></div>
+          <div><kbd>ESC</kbd><span>暂停</span></div>
+          <div><kbd>M</kbd><span>静音</span></div>
+          <div><kbd>F</kbd><span>性能面板</span></div>
+        </div>
+      </div>
+
+      <!-- 帮助 -->
+      <div class="m-screen m-help">
+        <h2>玩法</h2>
+        <dl class="keys">
+          <div><dt>倾斜木板</dt><dd>WASD / 方向键 / 鼠标拖拽 / 摇杆</dd></div>
+          <div><dt>重来本关</dt><dd>R</dd></div>
+          <div><dt>暂停</dt><dd>ESC / P</dd></div>
+          <div><dt>静音</dt><dd>M</dd></div>
+          <div><dt>性能面板</dt><dd>F</dd></div>
+          <div><dt>目标</dt><dd>钢珠滚进金色终点洞</dd></div>
+          <div><dt>失败</dt><dd>掉进黑色陷阱洞 → 本关重来</dd></div>
+        </dl>
+        <div class="m-actions">
+          <button class="btn primary" data-act="start">明白了</button>
+          <button class="btn" data-act="back">返回</button>
+        </div>
+      </div>
+
+      <!-- 暂停 -->
+      <div class="m-screen m-card" data-s="paused">
+        <div class="m-k">PAUSED</div>
+        <h2 class="m-h">暂停</h2>
+        <div class="m-actions col">
+          <button class="btn primary" data-act="resume">继续</button>
+          <button class="btn" data-act="restart">重来本关</button>
+          <button class="btn" data-act="quit">回到标题</button>
+        </div>
+      </div>
+
+      <!-- 通关 -->
+      <div class="m-screen m-card" data-s="complete" id="card-complete">
+        <div class="m-k">STAGE CLEAR</div>
+        <h2 class="m-h" id="c-title">通关</h2>
+        <div class="m-rating">
+          <span>评级</span>
+          <b id="c-rating">S</b>
+        </div>
+        <dl class="m-stats">
+          <div><dt>本关用时</dt><dd id="c-time">00:00.0</dd></div>
+          <div><dt>最佳记录</dt><dd id="c-best" class="good">00:00.0</dd></div>
+          <div><dt>总用时</dt><dd id="c-total">00:00.0</dd></div>
+        </dl>
+        <div class="m-actions col">
+          <button class="btn primary" data-act="next" id="c-next">下一关</button>
+          <button class="btn" data-act="retry">再来一次</button>
+          <button class="btn" data-act="quit">回到标题</button>
+        </div>
+      </div>
+
+      <!-- 失败 -->
+      <div class="m-screen m-card m-fail" data-s="fail">
+        <div class="m-k">STAGE FAILED</div>
+        <h2 class="m-h">掉进去了</h2>
+        <dl class="m-stats">
+          <div><dt>坚持时间</dt><dd id="f-time">00:00.0</dd></div>
+        </dl>
+        <div class="m-actions col">
+          <button class="btn primary" data-act="retry">重来本关</button>
+          <button class="btn" data-act="quit">回到标题</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================ 性能面板 ============================ -->
+    <div class="perf" id="perf"></div>
+  </div>
+
+  <!-- ============================ 启动 ============================ -->
+  <div id="boot">
+    <div class="boot-mark">倾斜迷宫</div>
+    <div class="boot-sub" id="boot-msg">正在刨木板…</div>
+    <div class="boot-bar"><i id="boot-fill"></i></div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+/* ===========================================================================
+ *  倾斜迷宫 · TILT MAZE  —  Three.js r160
+ *
+ *  写实化改造要点：
+ *   · 天空盒：垂直渐变的巨型球体（内表面），替代纯色背景。
+ *   · 桌面：一层柔和的径向渐变地面 + 板子投下的软阴影，让迷宫"落在东西上"。
+ *   · 材质：墙块用木纹贴图 + 逐实例色调；外框改为黄铜金属；球用高反射金属。
+ *   · 光照：主光 + 补光 + 轮廓光 + 聚光灯焦点，配合 PMREM 环境反射。
+ *   · 微尘：几百个缓慢漂浮的粒子，制造空气感。
+ *   · 板面 AO：一张径向渐变贴片压在板面上，边缘自然压暗。
+ *
+ *  性能：
+ *   · 墙块合并为单个 InstancedMesh，1 次 draw call。
+ *   · 不用实时阴影，球的阴影是程序化贴片。
+ *   · 碰撞只查钢珠周围 3×3 邻域。
+ *   · 物理固定 120Hz，与渲染解耦。
+ *   · 静态物体 matrixAutoUpdate = false。
+ * =========================================================================== */
+
+import * as THREE from 'three';
+
+/* ---------------------------------------------------------------------------
+ *  0. 常量
+ * ------------------------------------------------------------------------- */
+
+const CFG = {
+  maxTilt: THREE.MathUtils.degToRad(14),   // 木板最大倾角
+  gravityScale: 40,                        // 加速度系数（游戏化）
+  drag: 0.82,                              // 线性阻尼
+  maxSpeed: 13,                            // 速度上限
+  wallRestitution: 0.34,                   // 撞墙弹性
+  wallFriction: 0.985,                     // 撞墙后的切向摩擦
+  ballRadiusFactor: 0.20,                  // 球半径 = cellSize * 此值
+  holeRadiusFactor: 0.245,                 // 陷阱洞判定半径
+  goalRadiusFactor: 0.30,                  // 终点洞判定半径
+  holeOffsetFactor: 0.14,                  // 洞心相对格子中心的偏心量
+  fixedDt: 1 / 120,                        // 物理固定步长
+  tiltSmooth: 15,                          // 倾斜平滑系数
+  slideIterations: 3,                      // 每步碰撞迭代次数
+};
+
+/** 关卡表：n = 逻辑迷宫格子数（生成后网格为 2n+1），braid = 打通死胡同的比例 */
+const LEVELS = [
+  { n: 6,  seed: 8317,  holes: 0,  braid: 0.9,  name: '初次倾斜' },
+  { n: 8,  seed: 4127,  holes: 4,  braid: 0.7,  name: '凹陷' },
+  { n: 10, seed: 9923,  holes: 8,  braid: 0.55, name: '涟漪' },
+  { n: 12, seed: 2381,  holes: 12, braid: 0.4,  name: '暗流' },
+  { n: 14, seed: 7741,  holes: 16, braid: 0.28, name: '裂隙' },
+  { n: 16, seed: 5501,  holes: 22, braid: 0.16, name: '尽头' },
+];
+
+/* ---------------------------------------------------------------------------
+ *  1. 小工具
+ * ------------------------------------------------------------------------- */
+
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+
+/** 确定性伪随机数（同一 seed 每次结果一致，关卡才可复现） */
+function mulberry32(a) {
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** 秒 → 00:00.0 */
+function fmtTime(sec) {
+  if (!isFinite(sec) || sec < 0) return '--:--.-';
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${s.toFixed(1).padStart(4, '0')}`;
+}
+
+function roundedRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+const $ = (id) => document.getElementById(id);
+
+/* ---------------------------------------------------------------------------
+ *  2. 程序化贴图
+ * ------------------------------------------------------------------------- */
+
+/**
+ * 木纹贴图。板条 + 木纹线 + 节疤 + 噪点。
+ * 一次性生成，全局复用 —— 切关卡不重画。
+ */
+function makeWoodTexture(size = 1024, seed = 20240501) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = size;
+  const ctx = cv.getContext('2d');
+  const rnd = mulberry32(seed);
+
+  // 底色
+  const base = ctx.createLinearGradient(0, 0, size, size);
+  base.addColorStop(0.0, '#9a6a3c');
+  base.addColorStop(0.5, '#86592f');
+  base.addColorStop(1.0, '#6d4726');
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, size, size);
+
+  // ---- 板条 ----
+  const planks = 7;
+  const pw = size / planks;
+  for (let i = 0; i < planks; i++) {
+    const x0 = i * pw;
+
+    // 每条略微不同的色相/明度
+    ctx.globalAlpha = 0.24;
+    ctx.fillStyle = `hsl(${22 + rnd() * 12}, ${36 + rnd() * 14}%, ${22 + rnd() * 11}%)`;
+    ctx.fillRect(x0, 0, pw, size);
+    ctx.globalAlpha = 1;
+
+    // 板缝：深线 + 高光
+    ctx.fillStyle = 'rgba(24, 13, 6, .78)';
+    ctx.fillRect(x0, 0, 3, size);
+    ctx.fillStyle = 'rgba(255, 236, 202, .12)';
+    ctx.fillRect(x0 + 3, 0, 1.4, size);
+
+    // 木纹线
+    const lines = 52;
+    for (let k = 0; k < lines; k++) {
+      const y0 = rnd() * size;
+      const amp = 2 + rnd() * 10;
+      const freq = 0.0016 + rnd() * 0.0065;
+      const ph = rnd() * Math.PI * 2;
+      ctx.beginPath();
+      ctx.strokeStyle = rnd() > 0.5
+        ? `rgba(38, 22, 11, ${0.06 + rnd() * 0.2})`
+        : `rgba(196, 148, 96, ${0.05 + rnd() * 0.15})`;
+      ctx.lineWidth = 0.5 + rnd() * 2.6;
+      for (let x = x0; x <= x0 + pw + 1; x += 4) {
+        const y = y0 + Math.sin((x - x0) * freq + ph) * amp;
+        if (x === x0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }
+
+  // ---- 节疤 ----
+  for (let i = 0; i < 8; i++) {
+    const cx = rnd() * size;
+    const cy = rnd() * size;
+    const rx = 9 + rnd() * 26;
+    const ry = rx * (0.5 + rnd() * 0.7);
+    const rot = rnd() * 0.7;
+    for (let k = 6; k >= 1; k--) {
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, (rx * k) / 6, (ry * k) / 6, rot, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(42, 23, 10, ${0.1 + 0.036 * k})`;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+  }
+
+  // ---- 噪点 ----
+  const img = ctx.getImageData(0, 0, size, size);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (rnd() - 0.5) * 18;
+    d[i]     = clamp(d[i]     + n, 0, 255);
+    d[i + 1] = clamp(d[i + 1] + n, 0, 255);
+    d[i + 2] = clamp(d[i + 2] + n, 0, 255);
+  }
+  ctx.putImageData(img, 0, 0);
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/** 圆形软阴影贴片（钢珠的假阴影） */
+function makeShadowTexture(size = 128) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = size;
+  const ctx = cv.getContext('2d');
+  const r = size / 2;
+  const g = ctx.createRadialGradient(r, r, 0, r, r, r);
+  g.addColorStop(0.0, 'rgba(0,0,0,0.78)');
+  g.addColorStop(0.45, 'rgba(0,0,0,0.46)');
+  g.addColorStop(0.78, 'rgba(0,0,0,0.13)');
+  g.addColorStop(1.0, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** 洞的贴图：中心纯黑向外淡出，做出"深不见底"的感觉 */
+function makeHoleTexture(size = 128) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = size;
+  const ctx = cv.getContext('2d');
+  const r = size / 2;
+  const g = ctx.createRadialGradient(r, r, 0, r, r, r);
+  g.addColorStop(0.00, 'rgba(0,0,0,1)');
+  g.addColorStop(0.54, 'rgba(0,0,0,1)');
+  g.addColorStop(0.72, 'rgba(8,5,3,0.96)');
+  g.addColorStop(0.87, 'rgba(26,16,9,0.52)');
+  g.addColorStop(1.00, 'rgba(26,16,9,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** 天空：垂直渐变，给场景一个"外面" */
+function makeSkyTexture() {
+  const cv = document.createElement('canvas');
+  cv.width = 32;
+  cv.height = 512;
+  const ctx = cv.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0.00, '#2a333d');
+  g.addColorStop(0.26, '#1a2027');
+  g.addColorStop(0.54, '#0f1317');
+  g.addColorStop(0.80, '#0a0c0e');
+  g.addColorStop(1.00, '#060708');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 32, 512);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** 桌面：径向渐变，中心暖、边缘溶进背景 */
+function makeGroundTexture(size = 512) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = size;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, size, size);
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  g.addColorStop(0.00, 'rgba(52,42,32,0.96)');
+  g.addColorStop(0.40, 'rgba(30,24,18,0.88)');
+  g.addColorStop(0.72, 'rgba(16,13,10,0.55)');
+  g.addColorStop(1.00, 'rgba(11,13,15,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** 板子投在地面上的软阴影（模糊圆角矩形） */
+function makeBoardShadowTexture(size = 256) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = size;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, size, size);
+
+  const m = size * 0.10;
+  const r = size * 0.13;
+
+  // 外层大范围柔光
+  ctx.save();
+  ctx.filter = 'blur(22px)';
+  ctx.fillStyle = 'rgba(0,0,0,0.80)';
+  roundedRect(ctx, m, m, size - m * 2, size - m * 2, r);
+  ctx.fill();
+  ctx.restore();
+
+  // 内层更集中的暗
+  ctx.save();
+  ctx.filter = 'blur(9px)';
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  roundedRect(ctx, m * 1.7, m * 1.7, size - m * 3.4, size - m * 3.4, r * 0.8);
+  ctx.fill();
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** 板面 AO：中心透明、边缘压暗 */
+function makeBoardAOTexture(size = 256) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = size;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, size, size);
+  const g = ctx.createRadialGradient(
+    size / 2, size / 2, size * 0.22,
+    size / 2, size / 2, size * 0.72
+  );
+  g.addColorStop(0.0, 'rgba(0,0,0,0)');
+  g.addColorStop(0.6, 'rgba(0,0,0,0.16)');
+  g.addColorStop(1.0, 'rgba(0,0,0,0.52)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/** 等距柱状投影环境图 → 供 PMREM 生成 IBL，让金属球有清晰的反射 */
+function makeEnvTexture() {
+  const cv = document.createElement('canvas');
+  cv.width = 512;
+  cv.height = 256;
+  const ctx = cv.getContext('2d');
+
+  const sky = ctx.createLinearGradient(0, 0, 0, 256);
+  sky.addColorStop(0.00, '#cfdeee');
+  sky.addColorStop(0.36, '#e8edf3');
+  sky.addColorStop(0.52, '#b0a18a');
+  sky.addColorStop(0.74, '#4a3c2a');
+  sky.addColorStop(1.00, '#1e1810');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, 512, 256);
+
+  // 主光（暖白）—— 决定球面上的高光位置
+  const key = ctx.createRadialGradient(140, 46, 0, 140, 46, 138);
+  key.addColorStop(0, 'rgba(255,252,240,1)');
+  key.addColorStop(1, 'rgba(255,252,240,0)');
+  ctx.fillStyle = key;
+  ctx.fillRect(0, 0, 512, 256);
+
+  // 窗户形状的高光条 —— 让金属球反射出清晰亮块，质感立起来
+  ctx.fillStyle = 'rgba(255,255,250,0.92)';
+  ctx.fillRect(108, 24, 68, 44);
+  ctx.fillRect(108, 82, 68, 44);
+  ctx.fillStyle = 'rgba(255,255,250,0.42)';
+  ctx.fillRect(108, 24, 68, 4);
+  ctx.fillRect(108, 82, 68, 4);
+
+  // 辅光（暖橙）
+  const fill = ctx.createRadialGradient(408, 122, 0, 408, 122, 162);
+  fill.addColorStop(0, 'rgba(255,186,116,0.72)');
+  fill.addColorStop(1, 'rgba(255,186,116,0)');
+  ctx.fillStyle = fill;
+  ctx.fillRect(0, 0, 512, 256);
+
+  // 冷色补光
+  const rim = ctx.createRadialGradient(72, 184, 0, 72, 184, 124);
+  rim.addColorStop(0, 'rgba(118,158,208,0.40)');
+  rim.addColorStop(1, 'rgba(118,158,208,0)');
+  ctx.fillStyle = rim;
+  ctx.fillRect(0, 0, 512, 256);
+
+  // 地面暖反射
+  const bounce = ctx.createLinearGradient(0, 200, 0, 256);
+  bounce.addColorStop(0, 'rgba(120,86,54,0)');
+  bounce.addColorStop(1, 'rgba(120,86,54,0.55)');
+  ctx.fillStyle = bounce;
+  ctx.fillRect(0, 200, 512, 56);
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/* ---------------------------------------------------------------------------
+ *  3. 音频（全程序化，没有任何音频文件）
+ * ------------------------------------------------------------------------- */
+
+class Sound {
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+    this.ready = false;
+  }
+
+  /** 必须由用户手势触发 */
+  init() {
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+
+    this.master = this.ctx.createGain();
+    this.master.gain.value = this.muted ? 0 : 0.9;
+    this.master.connect(this.ctx.destination);
+
+    // ---- 持续滚动噪声 ----
+    const len = Math.floor(this.ctx.sampleRate * 2);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    // 布朗化白噪声，听起来更像"摩擦"
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      last = (last + 0.02 * white) / 1.02;
+      data[i] = last * 3.2;
+    }
+
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+
+    this.rollFilter = this.ctx.createBiquadFilter();
+    this.rollFilter.type = 'lowpass';
+    this.rollFilter.frequency.value = 320;
+    this.rollFilter.Q.value = 0.9;
+
+    this.rollGain = this.ctx.createGain();
+    this.rollGain.gain.value = 0;
+
+    src.connect(this.rollFilter);
+    this.rollFilter.connect(this.rollGain);
+    this.rollGain.connect(this.master);
+    src.start();
+
+    this.ready = true;
+  }
+
+  setMuted(m) {
+    this.muted = m;
+    if (this.master) {
+      this.master.gain.setTargetAtTime(m ? 0 : 0.9, this.ctx.currentTime, 0.03);
+    }
+  }
+
+  /** 每帧调用：速度 → 音量与截止频率 */
+  updateRoll(speed) {
+    if (!this.ready) return;
+    const t = this.ctx.currentTime;
+    const v = clamp(speed / 11, 0, 1);
+    this.rollGain.gain.setTargetAtTime(v * v * 0.075, t, 0.05);
+    this.rollFilter.frequency.setTargetAtTime(240 + v * 1050, t, 0.06);
+  }
+
+  /** 撞墙：低频"咚" + 一小段噪声 */
+  thud(intensity = 1) {
+    if (!this.ready) return;
+    const t = this.ctx.currentTime;
+    const amp = clamp(intensity, 0.05, 1) * 0.22;
+
+    const osc = this.ctx.createOscillator();
+    osc.type = 'triangle';
+    const f0 = 132 + Math.random() * 70;
+    osc.frequency.setValueAtTime(f0, t);
+    osc.frequency.exponentialRampToValueAtTime(f0 * 0.42, t + 0.1);
+
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(amp, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+
+    osc.connect(g);
+    g.connect(this.master);
+    osc.start(t);
+    osc.stop(t + 0.16);
+  }
+
+  /** 掉洞：一路下滑 */
+  fall() {
+    if (!this.ready) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(420, t);
+    osc.frequency.exponentialRampToValueAtTime(48, t + 0.75);
+
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.2, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.82);
+
+    osc.connect(g);
+    g.connect(this.master);
+    osc.start(t);
+    osc.stop(t + 0.86);
+  }
+
+  /** 通关：四个上行音符 */
+  win() {
+    if (!this.ready) return;
+    const t0 = this.ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((f, i) => {
+      const t = t0 + i * 0.085;
+      const osc = this.ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.value = f;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.16, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+      osc.connect(g);
+      g.connect(this.master);
+      osc.start(t);
+      osc.stop(t + 0.46);
+    });
+  }
+}
+
+const sound = new Sound();
+
+/* ---------------------------------------------------------------------------
+ *  4. 迷宫生成
+ * ------------------------------------------------------------------------- */
+
+/**
+ * 递归回溯生成完美迷宫。
+ * @returns {{ grid: Uint8Array, size: number }} grid 中 1 = 墙，0 = 可通行
+ */
+function generateMaze(n, seed) {
+  const rnd = mulberry32(seed);
+  const size = 2 * n + 1;
+  const grid = new Uint8Array(size * size).fill(1);
+  const visited = new Uint8Array(n * n);
+  const stack = [[0, 0]];
+  visited[0] = 1;
+  grid[1 * size + 1] = 0;
+
+  const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+
+  while (stack.length) {
+    const [x, z] = stack[stack.length - 1];
+
+    const cand = [];
+    for (let i = 0; i < 4; i++) {
+      const nx = x + DIRS[i][0];
+      const nz = z + DIRS[i][1];
+      if (nx >= 0 && nx < n && nz >= 0 && nz < n && !visited[nz * n + nx]) {
+        cand.push([nx, nz, DIRS[i][0], DIRS[i][1]]);
+      }
+    }
+
+    if (cand.length === 0) {
+      stack.pop();
+      continue;
+    }
+
+    const pick = cand[(rnd() * cand.length) | 0];
+    const [nx, nz, dx, dz] = pick;
+
+    visited[nz * n + nx] = 1;
+    // 打通两格之间的墙
+    grid[(2 * z + 1 + dz) * size + (2 * x + 1 + dx)] = 0;
+    grid[(2 * nz + 1) * size + (2 * nx + 1)] = 0;
+    stack.push([nx, nz]);
+  }
+
+  return { grid, size };
+}
+
+/**
+ * Braid：按比例打通死胡同，制造环路。
+ * 完美迷宫只有唯一路径，滚珠走错就得倒回来 —— 打通一些会好玩很多。
+ */
+function braidMaze(grid, size, rate, seed) {
+  const rnd = mulberry32(seed ^ 0x9e3779b9);
+  const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+
+  for (let z = 1; z < size - 1; z += 2) {
+    for (let x = 1; x < size - 1; x += 2) {
+      if (grid[z * size + x] !== 0) continue;
+
+      const open = [];
+      const walls = [];
+      for (let i = 0; i < 4; i++) {
+        const wx = x + DIRS[i][0];
+        const wz = z + DIRS[i][1];
+        if (wx < 0 || wx >= size || wz < 0 || wz >= size) continue;
+        if (grid[wz * size + wx] === 0) open.push(1);
+        else if (wx > 0 && wx < size - 1 && wz > 0 && wz < size - 1) walls.push([wx, wz]);
+      }
+
+      // 只有 1 个出口 = 死胡同
+      if (open.length <= 1 && walls.length > 0 && rnd() < rate) {
+        const [wx, wz] = walls[(rnd() * walls.length) | 0];
+        grid[wz * size + wx] = 0;
+      }
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ *  5. 渲染器 / 场景 / 相机
+ * ------------------------------------------------------------------------- */
+
+const canvas = $('view');
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: true,
+  powerPreference: 'high-performance',
+  alpha: false,
+  stencil: false,
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = false;               // ← 关键优化：不用实时阴影
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.98;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0c0e);
+scene.fog = new THREE.FogExp2(0x0b0e11, 0.0042);
+
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 600);
+const camBase = new THREE.Vector3(0, 22, 13);
+camera.position.copy(camBase);
+camera.lookAt(0, 0, 0);
+
+/* ---- 全局复用资源 ---- */
+const woodTexture = makeWoodTexture(1024, 20240501);
+const shadowTexture = makeShadowTexture(128);
+const holeTexture = makeHoleTexture(128);
+const groundTexture = makeGroundTexture(512);
+const boardShadowTexture = makeBoardShadowTexture(256);
+const boardAOTexture = makeBoardAOTexture(256);
+
+const GLOBAL_TEXTURES = new Set([
+  woodTexture, shadowTexture, holeTexture,
+  groundTexture, boardShadowTexture, boardAOTexture,
+]);
+
+/* ---- 天空盒 ---- */
+(function setupSky() {
+  const skyTex = makeSkyTexture();
+  const geo = new THREE.SphereGeometry(260, 24, 16);
+  const mat = new THREE.MeshBasicMaterial({
+    map: skyTex,
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+  });
+  const sky = new THREE.Mesh(geo, mat);
+  sky.matrixAutoUpdate = false;
+  sky.updateMatrix();
+  scene.add(sky);
+})();
+
+/* ---- 环境光照（IBL） ---- */
+(function setupEnvironment() {
+  const envTex = makeEnvTexture();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  pmrem.compileEquirectangularShader();
+  const rt = pmrem.fromEquirectangular(envTex);
+  scene.environment = rt.texture;
+  envTex.dispose();
+  pmrem.dispose();
+})();
+
+/* ---- 直射光 ---- */
+const hemi = new THREE.HemisphereLight(0xbdd2e8, 0x2a1d12, 0.44);
+scene.add(hemi);
+
+const keyLight = new THREE.DirectionalLight(0xfff3e0, 2.0);
+keyLight.position.set(6.5, 14, 8);
+scene.add(keyLight);
+
+const fillLight = new THREE.DirectionalLight(0x7a9cc0, 0.38);
+fillLight.position.set(-8.5, 6.5, -6);
+scene.add(fillLight);
+
+const rimLight = new THREE.DirectionalLight(0xffb070, 0.62);
+rimLight.position.set(-4, 5, 10);
+scene.add(rimLight);
+
+// 焦点聚光：制造明暗层次
+const spotLight = new THREE.SpotLight(0xffe8c0, 90, 60, Math.PI * 0.30, 0.85, 1.5);
+spotLight.position.set(3.5, 17, 5.5);
+spotLight.target.position.set(0, 0, 0);
+scene.add(spotLight);
+scene.add(spotLight.target);
+
+/* ---- 悬浮微尘 ---- */
+const dustPoints = (function setupDust() {
+  const count = 420;
+  const spread = 18;
+  const height = 9;
+  const rnd = mulberry32(0xabcd1234);
+
+  const pos = new Float32Array(count * 3);
+  const sizes = new Float32Array(count);
+
+  for (let i = 0; i < count; i++) {
+    pos[i * 3 + 0] = (rnd() - 0.5) * spread;
+    pos[i * 3 + 1] = rnd() * height;
+    pos[i * 3 + 2] = (rnd() - 0.5) * spread;
+    sizes[i] = 0.02 + rnd() * 0.05;
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+
+  const mat = new THREE.PointsMaterial({
+    color: 0xffe9cc,
+    size: 0.042,
+    sizeAttenuation: true,
+    transparent: true,
+    opacity: 0.32,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    fog: false,
+  });
+
+  const pts = new THREE.Points(geo, mat);
+  pts.frustumCulled = false;
+  scene.add(pts);
+  return pts;
+})();
+
+/* ---- 桌面（一层柔和的径向渐变平面） ---- */
+const groundMesh = (function setupGround() {
+  const geo = new THREE.PlaneGeometry(40, 40);
+  const mat = new THREE.MeshStandardMaterial({
+    map: groundTexture,
+    transparent: true,
+    roughness: 0.95,
+    metalness: 0.0,
+    color: 0xffffff,
+    depthWrite: false,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.y = -2.0;
+  mesh.matrixAutoUpdate = false;
+  mesh.updateMatrix();
+  mesh.renderOrder = -1;
+  scene.add(mesh);
+  return mesh;
+})();
+
+/* ---------------------------------------------------------------------------
+ *  6. 关卡构建
+ * ------------------------------------------------------------------------- */
+
+/** 一关的全部运行时数据 */
+class Level {
+  constructor(cfg, index) {
+    this.index = index;
+    this.cfg = cfg;
+    this.name = cfg.name;
+
+    // ---- 网格 ----
+    const { grid, size } = generateMaze(cfg.n, cfg.seed);
+    braidMaze(grid, size, cfg.braid, cfg.seed);
+
+    this.grid = grid;
+    this.size = size;
+    this.half = size / 2;
+
+    // 格子尺寸：关卡越大，格子越小
+    const t = (cfg.n - LEVELS[0].n) / (LEVELS[LEVELS.length - 1].n - LEVELS[0].n);
+    this.cellSize = lerp(0.66, 0.40, t);
+    this.boardW = size * this.cellSize;
+    this.wallH = this.cellSize * 1.45;
+    this.ballR = this.cellSize * CFG.ballRadiusFactor;
+    this.plateH = this.cellSize * 0.55;
+
+    // ---- 空间结构 ----
+    this.walls = [];
+    this.walkable = [];
+    for (let z = 1; z < size - 1; z++) {
+      for (let x = 1; x < size - 1; x++) {
+        if (grid[z * size + x] === 1) this.walls.push([x, z]);
+        else this.walkable.push([x, z]);
+      }
+    }
+
+    // ---- 起点 / 终点 ----
+    this.start = this.pickStart();
+    this.goal = this.pickGoal(this.start);
+
+    // ---- 陷阱洞 ----
+    this.holes = this.placeHoles(cfg.holes);
+
+    // ---- 图形 ----
+    this.group = new THREE.Group();
+    this.group.matrixAutoUpdate = true;
+    this.buildVisuals();
+
+    this.ballFall = 0;
+    this.ballWin = 0;
+  }
+
+  /* ---------------- 坐标换算 ---------------- */
+
+  cellToWorld(gx, gz) {
+    return {
+      x: (gx - this.half + 0.5) * this.cellSize,
+      z: (gz - this.half + 0.5) * this.cellSize,
+    };
+  }
+
+  /* ---------------- 起点 / 终点 ---------------- */
+
+  pickStart() {
+    let best = this.walkable[0];
+    let bestScore = -Infinity;
+    for (const [x, z] of this.walkable) {
+      const s = -(x * x + z * z) * 0.001 + (x + z) * 0.01;
+      if (x < 3 && z < 3 && s > bestScore) { bestScore = s; best = [x, z]; }
+    }
+    return best;
+  }
+
+  pickGoal(start) {
+    const { size, grid } = this;
+    const dist = new Int32Array(size * size).fill(-1);
+    const q = [start[0] + start[1] * size];
+    dist[q[0]] = 0;
+    let far = q[0];
+
+    const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+    for (let head = 0; head < q.length; head++) {
+      const cur = q[head];
+      const cx = cur % size;
+      const cz = (cur / size) | 0;
+      if (dist[cur] > dist[far]) far = cur;
+
+      for (let i = 0; i < 4; i++) {
+        const nx = cx + DIRS[i][0];
+        const nz = cz + DIRS[i][1];
+        if (nx < 0 || nx >= size || nz < 0 || nz >= size) continue;
+        const ni = nz * size + nx;
+        if (grid[ni] === 1 || dist[ni] !== -1) continue;
+        dist[ni] = dist[cur] + 1;
+        q.push(ni);
+      }
+    }
+    return [far % size, (far / size) | 0];
+  }
+
+  /* ---------------- 放洞 ---------------- */
+
+  placeHoles(count) {
+    if (count <= 0) return [];
+
+    const rnd = mulberry32(this.cfg.seed ^ 0x5bf03635);
+    const { size, grid, start, goal } = this;
+    const holes = [];
+    const cs = this.cellSize;
+    const r = cs * CFG.holeRadiusFactor;
+    const off = cs * CFG.holeOffsetFactor;
+
+    const cand = this.walkable.filter(([x, z]) => {
+      if (Math.abs(x - start[0]) + Math.abs(z - start[1]) < 3) return false;
+      if (Math.abs(x - goal[0]) + Math.abs(z - goal[1]) < 2) return false;
+      return true;
+    });
+
+    for (let i = cand.length - 1; i > 0; i--) {
+      const j = (rnd() * (i + 1)) | 0;
+      [cand[i], cand[j]] = [cand[j], cand[i]];
+    }
+
+    const minGap = cs * 1.05;
+    let tries = 0;
+
+    for (const [gx, gz] of cand) {
+      if (holes.length >= count) break;
+      if (tries++ > cand.length * 3) break;
+
+      const c = this.cellToWorld(gx, gz);
+
+      const openL = gx > 0 && grid[gz * size + (gx - 1)] === 0;
+      const openR = gx < size - 1 && grid[gz * size + (gx + 1)] === 0;
+      const openU = gz > 0 && grid[(gz - 1) * size + gx] === 0;
+      const openD = gz < size - 1 && grid[(gz + 1) * size + gx] === 0;
+      const horizontal = openL && openR;
+      const vertical = openU && openD;
+
+      let ox = 0, oz = 0;
+      const dir = rnd() < 0.5 ? -1 : 1;
+      if (horizontal && !vertical) oz = dir * off;
+      else if (vertical && !horizontal) ox = dir * off;
+      else { ox = dir * off * 0.7; oz = (rnd() < 0.5 ? -1 : 1) * off * 0.7; }
+
+      const hx = c.x + ox;
+      const hz = c.z + oz;
+
+      let tooClose = false;
+      for (const h of holes) {
+        const dx = h.x - hx, dz = h.z - hz;
+        if (dx * dx + dz * dz < minGap * minGap) { tooClose = true; break; }
+      }
+      if (tooClose) continue;
+
+      if (!this.stillConnected(gx, gz)) continue;
+
+      holes.push({ x: hx, z: hz, r });
+    }
+
+    return holes;
+  }
+
+  /** 把 (bx,bz) 当作障碍，检查起点是否还能到终点 */
+  stillConnected(bx, bz) {
+    const { size, grid, start, goal } = this;
+    const seen = new Uint8Array(size * size);
+    const q = [start[0] + start[1] * size];
+    seen[q[0]] = 1;
+    const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+
+    for (let head = 0; head < q.length; head++) {
+      const cur = q[head];
+      const cx = cur % size;
+      const cz = (cur / size) | 0;
+      if (cx === goal[0] && cz === goal[1]) return true;
+
+      for (let i = 0; i < 4; i++) {
+        const nx = cx + DIRS[i][0];
+        const nz = cz + DIRS[i][1];
+        if (nx < 0 || nx >= size || nz < 0 || nz >= size) continue;
+        if (nx === bx && nz === bz) continue;
+        const ni = nz * size + nx;
+        if (grid[ni] === 1 || seen[ni]) continue;
+        seen[ni] = 1;
+        q.push(ni);
+      }
+    }
+    return false;
+  }
+
+  /* ---------------- 构建图形 ---------------- */
+
+  buildVisuals() {
+    const g = this.group;
+    const cs = this.cellSize;
+    const bw = this.boardW;
+    const plateH = this.plateH;
+
+    // ---- 底板 ----
+    const topTex = woodTexture.clone();
+    topTex.needsUpdate = true;
+    topTex.repeat.set(bw / 2.2, bw / 2.2);
+    topTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+    const sideTex = woodTexture.clone();
+    sideTex.needsUpdate = true;
+    sideTex.repeat.set(bw / 3.0, 0.5);
+
+    const topMat = new THREE.MeshStandardMaterial({
+      map: topTex,
+      roughness: 0.80,
+      metalness: 0.02,
+      color: 0xffffff,
+      envMapIntensity: 0.55,
+    });
+    const sideMat = new THREE.MeshStandardMaterial({
+      map: sideTex,
+      roughness: 0.88,
+      metalness: 0.02,
+      color: 0x7a5636,
+      envMapIntensity: 0.4,
+    });
+    const bottomMat = new THREE.MeshStandardMaterial({
+      color: 0x24180f,
+      roughness: 1.0,
+      metalness: 0.0,
+    });
+
+    const plateGeo = new THREE.BoxGeometry(bw, plateH, bw);
+    const plate = new THREE.Mesh(plateGeo, [
+      sideMat, sideMat, topMat, bottomMat, sideMat, sideMat,
+    ]);
+    plate.position.y = -plateH / 2;
+    plate.matrixAutoUpdate = false;
+    plate.updateMatrix();
+    g.add(plate);
+
+    // ---- 板面 AO（边缘压暗） ----
+    const aoGeo = new THREE.PlaneGeometry(bw, bw);
+    const aoMat = new THREE.MeshBasicMaterial({
+      map: boardAOTexture,
+      transparent: true,
+      depthWrite: false,
+    });
+    const ao = new THREE.Mesh(aoGeo, aoMat);
+    ao.rotation.x = -Math.PI / 2;
+    ao.position.y = 0.003;
+    ao.matrixAutoUpdate = false;
+    ao.updateMatrix();
+    g.add(ao);
+
+    // ---- 墙（单个 InstancedMesh） ----
+    const wallTex = woodTexture.clone();
+    wallTex.needsUpdate = true;
+    wallTex.repeat.set(1.5, 1.5);
+    wallTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+    const wallGeo = new THREE.BoxGeometry(cs * 1.02, this.wallH, cs * 1.02);
+    const wallMat = new THREE.MeshStandardMaterial({
+      map: wallTex,
+      roughness: 0.84,
+      metalness: 0.03,
+      envMapIntensity: 0.55,
+    });
+
+    const count = this.walls.length;
+    const inst = new THREE.InstancedMesh(wallGeo, wallMat, Math.max(count, 1));
+    inst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+    inst.frustumCulled = false;
+
+    const m = new THREE.Matrix4();
+    const color = new THREE.Color();
+    const rnd = mulberry32(this.cfg.seed ^ 0x1234567);
+
+    for (let i = 0; i < count; i++) {
+      const [gx, gz] = this.walls[i];
+      const w = this.cellToWorld(gx, gz);
+      m.identity();
+      m.setPosition(w.x, this.wallH / 2, w.z);
+      inst.setMatrixAt(i, m);
+
+      // 每块墙轻微色差（乘法调制在木纹之上）
+      const hue = 0.072 + rnd() * 0.032;
+      const sat = 0.10 + rnd() * 0.18;
+      const lig = 0.62 + rnd() * 0.18;
+      color.setHSL(hue, sat, lig);
+      inst.setColorAt(i, color);
+    }
+
+    if (count === 0) {
+      m.makeScale(0, 0, 0);
+      inst.setMatrixAt(0, m);
+    }
+
+    inst.instanceMatrix.needsUpdate = true;
+    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+    inst.matrixAutoUpdate = false;
+    inst.updateMatrix();
+
+    g.add(inst);
+    this.wallMesh = inst;
+
+    // ---- 外框（黄铜金属） ----
+    const frameW = cs * 0.45;
+    const frameH = this.wallH * 1.55;
+    const frameMat = new THREE.MeshStandardMaterial({
+      color: 0x9c7a4a,
+      roughness: 0.34,
+      metalness: 0.92,
+      envMapIntensity: 1.25,
+    });
+
+    const fw = bw + frameW * 2;
+    const frameGeoX = new THREE.BoxGeometry(fw, frameH, frameW);
+    const frameGeoZ = new THREE.BoxGeometry(frameW, frameH, bw);
+
+    const frames = [
+      [frameGeoX, 0, -(bw / 2 + frameW / 2)],
+      [frameGeoX, 0, (bw / 2 + frameW / 2)],
+      [frameGeoZ, -(bw / 2 + frameW / 2), 0],
+      [frameGeoZ, (bw / 2 + frameW / 2), 0],
+    ];
+    for (const [geo, x, z] of frames) {
+      const mesh = new THREE.Mesh(geo, frameMat);
+      mesh.position.set(x, frameH / 2 - plateH * 0.15, z);
+      mesh.matrixAutoUpdate = false;
+      mesh.updateMatrix();
+      g.add(mesh);
+    }
+
+    // ---- 板子在地面上的投影（挂在 group 外，固定在桌面坐标） ----
+    const groundY = groundMesh.position.y;
+    const boardShadowGeo = new THREE.PlaneGeometry(bw * 1.55, bw * 1.55);
+    const boardShadowMat = new THREE.MeshBasicMaterial({
+      map: boardShadowTexture,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.85,
+    });
+    const boardShadow = new THREE.Mesh(boardShadowGeo, boardShadowMat);
+    boardShadow.rotation.x = -Math.PI / 2;
+    boardShadow.position.set(0, groundY + 0.02, 0);
+    boardShadow.matrixAutoUpdate = false;
+    boardShadow.updateMatrix();
+    boardShadow.renderOrder = 0;
+    scene.add(boardShadow);
+    this.boardShadow = boardShadow;
+
+    // ---- 陷阱洞 ----
+    this.buildHoles(g, holeTexture);
+
+    // ---- 终点 ----
+    this.buildGoal(g);
+
+    // ---- 起点标记 ----
+    this.buildStartMark(g);
+
+    // ---- 钢珠 ----
+    const ballGeo = new THREE.SphereGeometry(this.ballR, 24, 18);
+    const ballMat = new THREE.MeshStandardMaterial({
+      color: 0xe4eaf0,
+      metalness: 1.0,
+      roughness: 0.13,
+      envMapIntensity: 1.75,
+    });
+    this.ball = new THREE.Mesh(ballGeo, ballMat);
+    const sw = this.cellToWorld(this.start[0], this.start[1]);
+    this.ball.position.set(sw.x, this.ballR, sw.z);
+    g.add(this.ball);
+
+    // ---- 假阴影 ----
+    const shGeo = new THREE.PlaneGeometry(this.ballR * 4.2, this.ballR * 4.2);
+    const shMat = new THREE.MeshBasicMaterial({
+      map: shadowTexture,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.92,
+    });
+    this.shadowMesh = new THREE.Mesh(shGeo, shMat);
+    this.shadowMesh.rotation.x = -Math.PI / 2;
+    this.shadowMesh.position.set(sw.x, 0.008, sw.z);
+    this.shadowMesh.matrixAutoUpdate = false;
+    this.shadowMesh.updateMatrix();
+    g.add(this.shadowMesh);
+  }
+
+  buildHoles(g, tex) {
+    if (this.holes.length === 0) return;
+
+    const r = this.cellSize * CFG.holeRadiusFactor;
+    const geo = new THREE.PlaneGeometry(r * 2.3, r * 2.3);
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.96,
+    });
+
+    const inst = new THREE.InstancedMesh(geo, mat, this.holes.length);
+    inst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+    inst.frustumCulled = false;
+
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+    const s = new THREE.Vector3(1, 1, 1);
+    const p = new THREE.Vector3();
+
+    for (let i = 0; i < this.holes.length; i++) {
+      const h = this.holes[i];
+      p.set(h.x, 0.005, h.z);
+      m.compose(p, q, s);
+      inst.setMatrixAt(i, m);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+    inst.matrixAutoUpdate = false;
+    inst.updateMatrix();
+    g.add(inst);
+
+    // 洞口边缘的一圈暗环
+    const ringGeo = new THREE.RingGeometry(r * 0.86, r * 1.02, 24);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0x140d07,
+      transparent: true,
+      opacity: 0.88,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const rings = new THREE.InstancedMesh(ringGeo, ringMat, this.holes.length);
+    rings.frustumCulled = false;
+
+    for (let i = 0; i < this.holes.length; i++) {
+      const h = this.holes[i];
+      p.set(h.x, 0.0045, h.z);
+      m.compose(p, q, s);
+      rings.setMatrixAt(i, m);
+    }
+    rings.instanceMatrix.needsUpdate = true;
+    rings.matrixAutoUpdate = false;
+    rings.updateMatrix();
+    g.add(rings);
+  }
+
+  buildGoal(g) {
+    const gw = this.cellToWorld(this.goal[0], this.goal[1]);
+    const r = this.cellSize * CFG.goalRadiusFactor;
+    this.goalWorld = { x: gw.x, z: gw.z, r };
+    this.goalRadius = r;
+
+    // 洞
+    const holeGeo = new THREE.CircleGeometry(r * 1.05, 32);
+    const holeMat = new THREE.MeshBasicMaterial({ color: 0x050402 });
+    const hole = new THREE.Mesh(holeGeo, holeMat);
+    hole.rotation.x = -Math.PI / 2;
+    hole.position.set(gw.x, 0.005, gw.z);
+    hole.matrixAutoUpdate = false;
+    hole.updateMatrix();
+    g.add(hole);
+
+    // 金色光环
+    const ringGeo = new THREE.RingGeometry(r * 1.08, r * 1.34, 40);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xffb347,
+      transparent: true,
+      opacity: 0.92,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    this.goalRing = new THREE.Mesh(ringGeo, ringMat);
+    this.goalRing.rotation.x = -Math.PI / 2;
+    this.goalRing.position.set(gw.x, 0.007, gw.z);
+    this.goalRing.matrixAutoUpdate = false;
+    this.goalRing.updateMatrix();
+    g.add(this.goalRing);
+
+    // 外圈柔光
+    const glowGeo = new THREE.PlaneGeometry(r * 5.2, r * 5.2);
+    const glowMat = new THREE.MeshBasicMaterial({
+      map: shadowTexture,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.16,
+      color: 0xffb347,
+      blending: THREE.AdditiveBlending,
+    });
+    this.goalGlow = new THREE.Mesh(glowGeo, glowMat);
+    this.goalGlow.rotation.x = -Math.PI / 2;
+    this.goalGlow.position.set(gw.x, 0.006, gw.z);
+    this.goalGlow.matrixAutoUpdate = false;
+    this.goalGlow.updateMatrix();
+    g.add(this.goalGlow);
+
+    // 金色光柱（弱，仅作视觉引导）
+    const beamH = this.wallH * 3.2;
+    const beamGeo = new THREE.CylinderGeometry(r * 0.92, r * 0.62, beamH, 18, 1, true);
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: 0xffc070,
+      transparent: true,
+      opacity: 0.075,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      fog: false,
+    });
+    const beam = new THREE.Mesh(beamGeo, beamMat);
+    beam.position.set(gw.x, beamH / 2, gw.z);
+    beam.matrixAutoUpdate = false;
+    beam.updateMatrix();
+    g.add(beam);
+    this.goalBeam = beam;
+  }
+
+  buildStartMark(g) {
+    const sw = this.cellToWorld(this.start[0], this.start[1]);
+    const r = this.cellSize * 0.34;
+    const geo = new THREE.RingGeometry(r * 0.72, r, 28);
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0x8d9aa3,
+      transparent: true,
+      opacity: 0.38,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const ring = new THREE.Mesh(geo, mat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(sw.x, 0.005, sw.z);
+    ring.matrixAutoUpdate = false;
+    ring.updateMatrix();
+    g.add(ring);
+  }
+
+  /* ---------------- 清理 ---------------- */
+
+  dispose() {
+    this.group.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) {
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) {
+          if (m.map && !GLOBAL_TEXTURES.has(m.map)) m.map.dispose();
+          m.dispose();
+        }
+      }
+    });
+    scene.remove(this.group);
+
+    // 板子投影挂在 scene 上，单独清理
+    if (this.boardShadow) {
+      this.boardShadow.geometry.dispose();
+      this.boardShadow.material.dispose();
+      scene.remove(this.boardShadow);
+      this.boardShadow = null;
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ *  7. 游戏主体
+ * ------------------------------------------------------------------------- */
+
+const game = {
+  state: 'boot',              // boot | title | help | playing | paused | complete | fail
+  levelIndex: 0,
+  level: null,
+
+  targetTiltX: 0,
+  targetTiltZ: 0,
+  tiltX: 0,
+  tiltZ: 0,
+
+  pos: { x: 0, z: 0 },
+  vel: { x: 0, z: 0 },
+
+  time: 0,
+  totalTime: 0,
+  bestTimes: new Array(LEVELS.length).fill(Infinity),
+
+  falling: false,
+  winning: false,
+
+  frameMs: 0,
+  fps: 0,
+};
+
+let camShake = 0;
+
+/* ---- 存档 ---- */
+(function loadSave() {
+  try {
+    const raw = localStorage.getItem('tilt-maze-best');
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) {
+        for (let i = 0; i < game.bestTimes.length; i++) {
+          if (typeof arr[i] === 'number' && arr[i] > 0) game.bestTimes[i] = arr[i];
+        }
+      }
+    }
+  } catch (e) { /* 忽略 */ }
+})();
+
+function saveBest() {
+  try {
+    localStorage.setItem('tilt-maze-best', JSON.stringify(
+      game.bestTimes.map((v) => (isFinite(v) ? v : 0))
+    ));
+  } catch (e) { /* 忽略 */ }
+}
+
+/* ---------------------------------------------------------------------------
+ *  8. 输入
+ * ------------------------------------------------------------------------- */
+
+const keys = Object.create(null);
+
+window.addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+  keys[k] = true;
+
+  if (k === 'escape' || k === 'p') {
+    if (game.state === 'playing') pauseGame();
+    else if (game.state === 'paused') resumeGame();
+  }
+
+  // R：游戏中 / 暂停中 / 失败后都可以重开本关
+  if (k === 'r' && (game.state === 'playing' || game.state === 'paused' || game.state === 'fail')) {
+    sound.init();
+    restartLevel();
+  }
+
+  if (k === 'm') toggleMute();
+  if (k === 'f') $('perf').classList.toggle('on');
+
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
+    e.preventDefault();
+  }
+}, { passive: false });
+
+window.addEventListener('keyup', (e) => {
+  keys[e.key.toLowerCase()] = false;
+});
+window.addEventListener('blur', () => {
+  for (const k in keys) keys[k] = false;
+  game.targetTiltX = 0;
+  game.targetTiltZ = 0;
+});
+
+/* ---- 鼠标拖拽 ---- */
+const dragState = { active: false, startX: 0, startY: 0, curX: 0, curY: 0 };
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  if (e.pointerType === 'touch') return;
+  dragState.active = true;
+  dragState.startX = dragState.curX = e.clientX;
+  dragState.startY = dragState.curY = e.clientY;
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* 忽略 */ }
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!dragState.active) return;
+  dragState.curX = e.clientX;
+  dragState.curY = e.clientY;
+});
+
+function endDrag() {
+  if (!dragState.active) return;
+  dragState.active = false;
+  dragState.startX = dragState.curX;
+  dragState.startY = dragState.curY;
+}
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+canvas.addEventListener('lostpointercapture', endDrag);
+
+/* ---- 触摸摇杆 ---- */
+const stickEl = $('stick');
+const nubEl = $('nub');
+const touchEl = $('touch');
+const stickState = { active: false, id: -1, ox: 0, oy: 0, dx: 0, dy: 0 };
+
+function isTouchDevice() {
+  return window.matchMedia('(pointer: coarse)').matches;
+}
+if (isTouchDevice()) touchEl.classList.add('on');
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'touch') return;
+  if (stickState.active) return;
+  stickState.active = true;
+  stickState.id = e.pointerId;
+  stickState.ox = e.clientX;
+  stickState.oy = e.clientY;
+  stickState.dx = 0;
+  stickState.dy = 0;
+  stickEl.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+  stickEl.classList.add('on');
+  nubEl.style.transform = 'translate(0px, 0px)';
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* 忽略 */ }
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!stickState.active || e.pointerId !== stickState.id) return;
+  const maxR = 54;
+  let dx = e.clientX - stickState.ox;
+  let dy = e.clientY - stickState.oy;
+  const len = Math.hypot(dx, dy);
+  if (len > maxR) {
+    dx = (dx / len) * maxR;
+    dy = (dy / len) * maxR;
+  }
+  stickState.dx = dx / maxR;
+  stickState.dy = dy / maxR;
+  nubEl.style.transform = `translate(${dx}px, ${dy}px)`;
+});
+
+function endStick(e) {
+  if (!stickState.active || (e && e.pointerId !== stickState.id)) return;
+  stickState.active = false;
+  stickState.id = -1;
+  stickState.dx = 0;
+  stickState.dy = 0;
+  stickEl.classList.remove('on');
+  game.targetTiltX = 0;
+  game.targetTiltZ = 0;
+}
+canvas.addEventListener('pointerup', endStick);
+canvas.addEventListener('pointercancel', endStick);
+canvas.addEventListener('lostpointercapture', endStick);
+
+/* ---------------------------------------------------------------------------
+ *  9. 关卡生命周期
+ * ------------------------------------------------------------------------- */
+
+function loadLevel(index) {
+  if (game.level) {
+    game.level.dispose();
+    game.level = null;
+  }
+
+  game.levelIndex = clamp(index, 0, LEVELS.length - 1);
+  const level = new Level(LEVELS[game.levelIndex], game.levelIndex);
+  game.level = level;
+  scene.add(level.group);
+
+  const sw = level.cellToWorld(level.start[0], level.start[1]);
+  game.pos.x = sw.x;
+  game.pos.z = sw.z;
+  game.vel.x = 0;
+  game.vel.z = 0;
+
+  game.tiltX = 0;
+  game.tiltZ = 0;
+  game.targetTiltX = 0;
+  game.targetTiltZ = 0;
+
+  game.time = 0;
+  game.falling = false;
+  game.winning = false;
+
+  level.ballFall = 0;
+  level.ballWin = 0;
+
+  camShake = 0;
+
+  updateCamera(level.boardW);
+  updateHudStage();
+
+  level.ball.position.set(sw.x, level.ballR, sw.z);
+  level.ball.scale.setScalar(1);
+  level.ball.visible = true;
+  level.shadowMesh.visible = true;
+  level.shadowMesh.position.set(sw.x, 0.008, sw.z);
+  level.shadowMesh.updateMatrix();
+
+  $('h-time').textContent = '00:00.0';
+}
+
+function updateHudStage() {
+  const i = game.levelIndex;
+  $('h-stage').textContent = String(i + 1).padStart(2, '0');
+  $('h-name').textContent = LEVELS[i].name;
+
+  const best = game.bestTimes[i];
+  $('h-best').textContent = isFinite(best) ? `BEST ${fmtTime(best)}` : 'BEST --';
+}
+
+function restartLevel() {
+  loadLevel(game.levelIndex);
+  setState('playing');
+}
+
+function nextLevel() {
+  if (game.levelIndex + 1 >= LEVELS.length) {
+    setState('title');
+    return;
+  }
+  loadLevel(game.levelIndex + 1);
+  setState('playing');
+}
+
+/* ---------------------------------------------------------------------------
+ *  10. 物理
+ * ------------------------------------------------------------------------- */
+
+function collideCell(gx, gz) {
+  const L = game.level;
+  const { size, grid, cellSize, half } = L;
+  if (gx < 0 || gx >= size || gz < 0 || gz >= size) return 0;
+  if (grid[gz * size + gx] !== 1) return 0;
+
+  const cx = (gx - half + 0.5) * cellSize;
+  const cz = (gz - half + 0.5) * cellSize;
+  const hw = cellSize * 0.5;
+  const r = L.ballR;
+
+  const px = clamp(game.pos.x, cx - hw, cx + hw);
+  const pz = clamp(game.pos.z, cz - hw, cz + hw);
+
+  let dx = game.pos.x - px;
+  let dz = game.pos.z - pz;
+  const d2 = dx * dx + dz * dz;
+
+  if (d2 >= r * r) return 0;
+
+  let nx, nz, pen;
+
+  if (d2 < 1e-10) {
+    const ox = hw - Math.abs(game.pos.x - cx);
+    const oz = hw - Math.abs(game.pos.z - cz);
+    if (ox < oz) {
+      nx = Math.sign(game.pos.x - cx) || 1;
+      nz = 0;
+      pen = ox + r;
+    } else {
+      nx = 0;
+      nz = Math.sign(game.pos.z - cz) || 1;
+      pen = oz + r;
+    }
+  } else {
+    const d = Math.sqrt(d2);
+    nx = dx / d;
+    nz = dz / d;
+    pen = r - d;
+  }
+
+  game.pos.x += nx * pen;
+  game.pos.z += nz * pen;
+
+  const vn = game.vel.x * nx + game.vel.z * nz;
+  if (vn < 0) {
+    const rest = CFG.wallRestitution;
+    game.vel.x -= (1 + rest) * vn * nx;
+    game.vel.z -= (1 + rest) * vn * nz;
+
+    const tx = -nz;
+    const tz = nx;
+    const vt = game.vel.x * tx + game.vel.z * tz;
+    const newVt = vt * CFG.wallFriction;
+    game.vel.x += (newVt - vt) * tx;
+    game.vel.z += (newVt - vt) * tz;
+
+    return Math.abs(vn);
+  }
+  return 0;
+}
+
+let lastImpact = 0;
+
+function physicsStep(dt) {
+  const L = game.level;
+  if (!L) return;
+
+  if (game.falling || game.winning) return;
+
+  const ax = Math.sin(game.tiltX * CFG.maxTilt) * CFG.gravityScale;
+  const az = Math.sin(game.tiltZ * CFG.maxTilt) * CFG.gravityScale;
+
+  game.vel.x += ax * dt;
+  game.vel.z += az * dt;
+
+  const damp = Math.exp(-CFG.drag * dt);
+  game.vel.x *= damp;
+  game.vel.z *= damp;
+
+  const sp = Math.hypot(game.vel.x, game.vel.z);
+  if (sp > CFG.maxSpeed) {
+    const k = CFG.maxSpeed / sp;
+    game.vel.x *= k;
+    game.vel.z *= k;
+  }
+
+  game.pos.x += game.vel.x * dt;
+  game.pos.z += game.vel.z * dt;
+
+  const gx = Math.floor(game.pos.x / L.cellSize + L.half);
+  const gz = Math.floor(game.pos.z / L.cellSize + L.half);
+
+  let impact = 0;
+  for (let iter = 0; iter < CFG.slideIterations; iter++) {
+    let hit = 0;
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        hit = Math.max(hit, collideCell(gx + dx, gz + dz));
+      }
+    }
+    impact = Math.max(impact, hit);
+    if (hit === 0) break;
+  }
+
+  if (impact > 1.4) lastImpact = Math.max(lastImpact, impact);
+
+  for (const h of L.holes) {
+    const dx = game.pos.x - h.x;
+    const dz = game.pos.z - h.z;
+    if (dx * dx + dz * dz < h.r * h.r) {
+      startFall();
+      return;
+    }
+  }
+
+  const gdx = game.pos.x - L.goalWorld.x;
+  const gdz = game.pos.z - L.goalWorld.z;
+  if (gdx * gdx + gdz * gdz < L.goalRadius * L.goalRadius) {
+    startWin();
+  }
+}
+
+function startFall() {
+  if (game.falling) return;
+  game.falling = true;
+  game.level.ballFall = 0;
+  camShake = 0.26;
+  sound.fall();
+  sound.updateRoll(0);
+}
+
+function startWin() {
+  if (game.winning) return;
+  game.winning = true;
+  game.level.ballWin = 0;
+  camShake = 0.10;
+  sound.win();
+  sound.updateRoll(0);
+}
+
+/* ---------------------------------------------------------------------------
+ *  11. 每帧视觉更新
+ * ------------------------------------------------------------------------- */
+
+const tmpAxis = new THREE.Vector3();
+
+function updateVisuals(dt) {
+  const L = game.level;
+  if (!L) return;
+
+  const k = 1 - Math.exp(-CFG.tiltSmooth * dt);
+  game.tiltX += (game.targetTiltX - game.tiltX) * k;
+  game.tiltZ += (game.targetTiltZ - game.tiltZ) * k;
+
+  L.group.rotation.x = game.tiltZ * CFG.maxTilt;
+  L.group.rotation.z = -game.tiltX * CFG.maxTilt;
+
+  if (game.falling) {
+    L.ballFall += dt;
+    const t = L.ballFall;
+    L.ball.position.y = L.ballR - t * t * 26;
+    const s = clamp(1 - t * 1.6, 0, 1);
+    L.ball.scale.setScalar(s);
+    L.shadowMesh.visible = false;
+
+    if (t > 0.75) triggerFail();
+  } else if (game.winning) {
+    L.ballWin += dt;
+    const t = L.ballWin;
+    L.ball.position.y = L.ballR - t * t * 18;
+    const s = clamp(1 - t * 1.3, 0, 1);
+    L.ball.scale.setScalar(s);
+    L.shadowMesh.visible = false;
+
+    if (t > 0.9) triggerComplete();
+  } else {
+    L.ball.position.x = game.pos.x;
+    L.ball.position.z = game.pos.z;
+    L.ball.position.y = L.ballR;
+
+    const speed = Math.hypot(game.vel.x, game.vel.z);
+    if (speed > 0.02) {
+      tmpAxis.set(game.vel.z, 0, -game.vel.x).normalize();
+      L.ball.rotateOnAxis(tmpAxis, (speed * dt) / L.ballR);
+    }
+
+    L.shadowMesh.position.x = game.pos.x;
+    L.shadowMesh.position.z = game.pos.z;
+    L.shadowMesh.updateMatrix();
+    const stretch = 1 + clamp(speed / 14, 0, 1) * 0.22;
+    L.shadowMesh.scale.set(stretch, 1, 1);
+  }
+
+  // 终点脉动
+  if (L.goalRing) {
+    const t = performance.now() * 0.001;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 2.4);
+    L.goalRing.material.opacity = 0.55 + pulse * 0.4;
+    L.goalGlow.material.opacity = 0.10 + pulse * 0.1;
+    const sc = 1 + pulse * 0.06;
+    L.goalGlow.scale.set(sc, sc, sc);
+  }
+  if (L.goalBeam) {
+    const t = performance.now() * 0.001;
+    L.goalBeam.material.opacity = 0.055 + 0.035 * (0.5 + 0.5 * Math.sin(t * 1.6));
+  }
+
+  // 微尘缓慢漂移
+  if (dustPoints) {
+    const t = performance.now() * 0.0001;
+    dustPoints.position.x = Math.sin(t * 1.3) * 0.35;
+    dustPoints.position.z = Math.cos(t * 0.9) * 0.35;
+  }
+
+  // 滚动音效
+  const spd = Math.hypot(game.vel.x, game.vel.z);
+  sound.updateRoll(spd);
+  if (lastImpact > 0) {
+    sound.thud(clamp(lastImpact / 8, 0.1, 1));
+    lastImpact = 0;
+  }
+
+  // 计时
+  if (game.state === 'playing') {
+    game.time += dt;
+    $('h-time').textContent = fmtTime(game.time);
+  }
+
+  // 倾斜指示器
+  const maxOff = 20;
+  $('tilt-dot').style.transform =
+    `translate(${game.tiltX * maxOff}px, ${game.tiltZ * maxOff}px)`;
+
+  // 相机震动衰减
+  camShake *= Math.exp(-6.5 * dt);
+  if (camShake < 0.0015) camShake = 0;
+}
+
+/* ---------------------------------------------------------------------------
+ *  12. 选关渲染
+ * ------------------------------------------------------------------------- */
+
+function renderLevelSelect() {
+  const el = $('m-levels');
+  if (!el) return;
+  el.innerHTML = '';
+
+  LEVELS.forEach((lv, i) => {
+    const best = game.bestTimes[i];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'lv' + (isFinite(best) ? ' cleared' : '');
+    btn.dataset.act = 'level';
+    btn.dataset.level = String(i);
+    btn.setAttribute('aria-label', `第 ${i + 1} 关 ${lv.name}`);
+
+    const num = document.createElement('b');
+    num.textContent = String(i + 1).padStart(2, '0');
+
+    const name = document.createElement('span');
+    name.textContent = lv.name;
+
+    const bestEl = document.createElement('em');
+    bestEl.textContent = isFinite(best) ? fmtTime(best) : '未通关';
+
+    btn.appendChild(num);
+    btn.appendChild(name);
+    btn.appendChild(bestEl);
+    el.appendChild(btn);
+  });
+}
+
+/* ---------------------------------------------------------------------------
+ *  13. 状态机
+ * ------------------------------------------------------------------------- */
+
+function setState(s) {
+  game.state = s;
+  const menu = $('menu');
+  const hud = $('hud');
+
+  menu.classList.remove('open');
+  menu.dataset.screen = 'none';
+  hud.classList.remove('on');
+
+  switch (s) {
+    case 'title':
+      renderLevelSelect();               // 每次回标题都刷新最佳成绩
+      menu.classList.add('open');
+      menu.dataset.screen = 'title';
+      break;
+    case 'help':
+      menu.classList.add('open');
+      menu.dataset.screen = 'help';
+      break;
+    case 'playing':
+      hud.classList.add('on');
+      $('h-tip').classList.remove('hide');
+      break;
+    case 'paused':
+      menu.classList.add('open');
+      menu.dataset.screen = 'paused';
+      hud.classList.add('on');
+      break;
+    case 'complete':
+      menu.classList.add('open');
+      menu.dataset.screen = 'complete';
+      break;
+    case 'fail':
+      menu.classList.add('open');
+      menu.dataset.screen = 'fail';
+      break;
+  }
+}
+
+function startGame() {
+  sound.init();
+  loadLevel(0);
+  game.totalTime = 0;
+  setState('playing');
+}
+
+function startLevel(index) {
+  sound.init();
+  loadLevel(index);
+  game.totalTime = 0;
+  setState('playing');
+}
+
+function pauseGame() {
+  if (game.state !== 'playing') return;
+  setState('paused');
+  sound.updateRoll(0);
+}
+
+function resumeGame() {
+  if (game.state !== 'paused') return;
+  setState('playing');
+}
+
+function triggerFail() {
+  if (game.state !== 'playing') return;
+  $('f-time').textContent = fmtTime(game.time);
+  setState('fail');
+}
+
+function triggerComplete() {
+  if (game.state !== 'playing') return;
+
+  const idx = game.levelIndex;
+  const t = game.time;
+  const prevBest = game.bestTimes[idx];
+  const isPB = !isFinite(prevBest) || t < prevBest;
+  if (isPB) {
+    game.bestTimes[idx] = t;
+    saveBest();
+  }
+  game.totalTime += t;
+
+  const par = 12 + idx * 7;
+  let rating = 'C';
+  if (t <= par * 0.6) rating = 'S';
+  else if (t <= par * 0.8) rating = 'A';
+  else if (t <= par * 1.1) rating = 'B';
+
+  $('c-title').textContent = `第 ${idx + 1} 关 · ${LEVELS[idx].name}`;
+  $('c-rating').textContent = rating;
+  $('c-time').textContent = fmtTime(t);
+  $('c-best').textContent = fmtTime(game.bestTimes[idx]) + (isPB ? ' · NEW' : '');
+  $('c-total').textContent = fmtTime(game.totalTime);
+
+  const nextBtn = $('c-next');
+  nextBtn.textContent = idx + 1 >= LEVELS.length ? '完成全部' : '下一关';
+
+  updateHudStage();
+  setState('complete');
+}
+
+function quitToTitle() {
+  setState('title');
+  if (game.level) {
+    game.level.dispose();
+    game.level = null;
+  }
+  sound.updateRoll(0);
+}
+
+/* ---- 菜单按钮 ---- */
+$('menu').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const act = btn.dataset.act;
+
+  switch (act) {
+    case 'start':
+      startGame();
+      break;
+    case 'level': {
+      const idx = parseInt(btn.dataset.level, 10);
+      if (!isNaN(idx)) startLevel(idx);
+      break;
+    }
+    case 'help':
+      setState('help');
+      break;
+    case 'back':
+      setState('title');
+      break;
+    case 'resume':
+      resumeGame();
+      break;
+    case 'restart':
+    case 'retry':
+      sound.init();
+      restartLevel();
+      break;
+    case 'next':
+      nextLevel();
+      break;
+    case 'quit':
+      quitToTitle();
+      break;
+  }
+});
+
+$('h-pause').addEventListener('click', () => {
+  if (game.state === 'playing') pauseGame();
+  else if (game.state === 'paused') resumeGame();
+});
+
+/* ---- 静音 ---- */
+let muted = false;
+function toggleMute() {
+  muted = !muted;
+  sound.setMuted(muted);
+  showMessage(muted ? '已静音' : '声音开启');
+}
+
+/* ---- 中央提示 ---- */
+let msgTimer = 0;
+function showMessage(text, bad = false) {
+  const el = $('h-msg');
+  el.textContent = text;
+  el.classList.toggle('bad', bad);
+  el.classList.remove('on');
+  void el.offsetWidth;
+  el.classList.add('on');
+  clearTimeout(msgTimer);
+  msgTimer = setTimeout(() => el.classList.remove('on'), 2400);
+}
+
+/* ---------------------------------------------------------------------------
+ *  14. 相机适配
+ * ------------------------------------------------------------------------- */
+
+function updateCamera(boardW) {
+  const w = canvas.clientWidth || window.innerWidth;
+  const h = canvas.clientHeight || window.innerHeight;
+  const aspect = w / h;
+
+  const needW = boardW * 1.22;
+  const needH = boardW * 1.08;
+
+  const vh = Math.max(needH, needW / aspect);
+  const vw = vh * aspect;
+
+  camera.left = -vw / 2;
+  camera.right = vw / 2;
+  camera.top = vh / 2;
+  camera.bottom = -vh / 2;
+
+  const d = boardW * 1.9;
+  camBase.set(0, d * 1.15, d * 0.66);
+  camera.position.copy(camBase);
+  camera.lookAt(0, 0, 0);
+  camera.updateProjectionMatrix();
+
+  // 聚光灯跟着板子尺寸调整
+  const spotD = boardW * 1.2;
+  spotLight.position.set(spotD * 0.28, spotD * 1.15, spotD * 0.42);
+  spotLight.distance = boardW * 4.5;
+  spotLight.target.position.set(0, 0, 0);
+  spotLight.target.updateMatrixWorld();
+
+  // 桌面阴影也跟着缩放
+  if (game.level && game.level.boardShadow) {
+    const bs = game.level.boardShadow;
+    bs.scale.set(boardW / 6, boardW / 6, 1);
+    bs.updateMatrix();
+  }
+}
+
+function onResize() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(w, h, false);
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+
+  if (game.level) updateCamera(game.level.boardW);
+  else updateCamera(10);
+}
+
+window.addEventListener('resize', onResize);
+window.addEventListener('orientationchange', () => setTimeout(onResize, 120));
+
+/* ---------------------------------------------------------------------------
+ *  15. 输入 → 倾斜目标值
+ * ------------------------------------------------------------------------- */
+
+function pollInput() {
+  if (game.state !== 'playing') {
+    game.targetTiltX = 0;
+    game.targetTiltZ = 0;
+    return;
+  }
+
+  let tx = 0;
+  let tz = 0;
+
+  if (keys['a'] || keys['arrowleft']) tx -= 1;
+  if (keys['d'] || keys['arrowright']) tx += 1;
+  if (keys['w'] || keys['arrowup']) tz -= 1;
+  if (keys['s'] || keys['arrowdown']) tz += 1;
+
+  if (dragState.active) {
+    const dx = (dragState.curX - dragState.startX) / 140;
+    const dy = (dragState.curY - dragState.startY) / 140;
+    tx += clamp(dx, -1, 1);
+    tz += clamp(dy, -1, 1);
+  }
+
+  if (stickState.active) {
+    tx += stickState.dx;
+    tz += stickState.dy;
+  }
+
+  const len = Math.hypot(tx, tz);
+  if (len > 1) {
+    tx /= len;
+    tz /= len;
+  }
+
+  game.targetTiltX = tx;
+  game.targetTiltZ = tz;
+}
+
+/* ---------------------------------------------------------------------------
+ *  16. 主循环
+ * ------------------------------------------------------------------------- */
+
+let lastFrame = performance.now();
+let accum = 0;
+let frameCount = 0;
+let fpsTimer = 0;
+let lastFrameMs = 16.7;
+
+const perfEl = $('perf');
+
+function applyCameraShake() {
+  if (camShake > 0) {
+    camera.position.set(
+      camBase.x + (Math.random() - 0.5) * camShake,
+      camBase.y + (Math.random() - 0.5) * camShake,
+      camBase.z + (Math.random() - 0.5) * camShake
+    );
+    camera.lookAt(0, 0, 0);
+  } else {
+    camera.position.copy(camBase);
+    camera.lookAt(0, 0, 0);
+  }
+}
+
+function loop(now) {
+  requestAnimationFrame(loop);
+
+  const dtRaw = (now - lastFrame) / 1000;
+  lastFrame = now;
+  const dt = Math.min(dtRaw, 0.1);
+
+  lastFrameMs = lastFrameMs * 0.9 + (dtRaw * 1000) * 0.1;
+  frameCount++;
+  fpsTimer += dt;
+  if (fpsTimer >= 0.5) {
+    game.fps = frameCount / fpsTimer;
+    frameCount = 0;
+    fpsTimer = 0;
+
+    if (perfEl.classList.contains('on')) {
+      const info = renderer.info.render;
+      perfEl.innerHTML =
+        `FPS      <b>${game.fps.toFixed(0)}</b>\n` +
+        `FRAME    <b>${lastFrameMs.toFixed(2)} ms</b>\n` +
+        `DRAW     <b>${info.calls}</b>\n` +
+        `TRIS     <b>${info.triangles.toLocaleString()}</b>\n` +
+        `BALL     <b>${Math.hypot(game.vel.x, game.vel.z).toFixed(2)} u/s</b>\n` +
+        `TILT     <b>${(game.tiltX * 14).toFixed(1)}° / ${(game.tiltZ * 14).toFixed(1)}°</b>`;
+    }
+  }
+
+  pollInput();
+
+  if (game.state === 'playing') {
+    accum += dt;
+    let guard = 0;
+    while (accum >= CFG.fixedDt && guard < 8) {
+      physicsStep(CFG.fixedDt);
+      accum -= CFG.fixedDt;
+      guard++;
+    }
+    if (guard >= 8) accum = 0;
+  } else {
+    accum = 0;
+  }
+
+  updateVisuals(dt);
+  applyCameraShake();
+  renderer.render(scene, camera);
+}
+
+/* ---------------------------------------------------------------------------
+ *  17. 启动
+ * ------------------------------------------------------------------------- */
+
+function boot() {
+  const fill = $('boot-fill');
+  const msg = $('boot-msg');
+
+  onResize();
+
+  const steps = [
+    { p: 18, t: '正在刨木板…' },
+    { p: 46, t: '正在打磨钢珠…' },
+    { p: 74, t: '正在搭建迷宫…' },
+    { p: 100, t: '就绪' },
+  ];
+
+  let i = 0;
+  const tick = () => {
+    if (i >= steps.length) {
+      setTimeout(() => {
+        $('boot').classList.add('done');
+        setState('title');
+        requestAnimationFrame(loop);
+      }, 260);
+      return;
+    }
+    const s = steps[i++];
+    fill.style.width = s.p + '%';
+    msg.textContent = s.t;
+    setTimeout(tick, 160 + Math.random() * 120);
+  };
+
+  setTimeout(tick, 120);
+}
+
+boot();
+
+/* ---------------------------------------------------------------------------
+ *  18. 边界情况兜底
+ * ------------------------------------------------------------------------- */
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && game.state === 'playing') pauseGame();
+});
+
+canvas.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  showMessage('图形上下文丢失，请刷新', true);
+}, false);
+</script>
+
+</body>
+</html>

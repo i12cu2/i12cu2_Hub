@@ -1,0 +1,16 @@
+FileePy - Python format-conversion toolkit
+==========================================
+
+This package is a derivative work of Filee:
+    https://github.com/KnifeLemon/Filee
+    Copyright (c) 2026 Myeonggu Kim (KnifeLemon) and Filee contributors
+    Licensed under the MIT License.
+
+The architecture (format registry, IConverter edges, route planning via
+shortest path, engine registry) is translated/adapted from Filee's
+Filee.Core and Filee.Engines design. Individual converter logic is
+re-implemented on top of the Python ecosystem (Pillow, pypdf, PyMuPDF,
+python-docx, openpyxl, python-pptx, FFmpeg, and others); those libraries
+keep their own licenses.
+
+See THIRD-PARTY-NOTICES.md and LICENSE for details.

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "全局热键语音听写",
+    "description": "按住系统级热键说话，松开自动发送；DSH 在后台也有效。另提供输入框内麦克风按钮。识别走 DSH 自带的 SenseVoice，完全离线。",
+    "detail": "docs/DETAIL.md"
+  }
+}

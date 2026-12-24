@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Global hotkey voice dictation",
+    "description": "Hold a system-wide hotkey to talk, release to send — works while DSH is in the background. Also adds an in-composer microphone button. Recognition runs on DSH's built-in SenseVoice, fully offline.",
+    "detail": "docs/DETAIL.md"
+  }
+}
